@@ -1,0 +1,16 @@
+# Illustrative configuration, formal Pydantic schema in PH-003
+name: "SSD NVMe 2TB"
+enabled: true
+marketplaces: [ozon]
+search:
+  mode: query
+  value: "SSD NVMe 2 ТБ"
+  max_items: 50
+anomaly:
+  methods: [manual_threshold, historical_median]
+  threshold_percent: 35
+schedule:
+  interval_minutes: 360
+notifications:
+  telegram: true
+  email: true

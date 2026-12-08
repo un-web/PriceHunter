@@ -1,0 +1,18 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Documentation bootstrap checks
+        run: |
+          test -s AGENTS.md
+          test -s docs/REQUIREMENTS.md
+          test -s docs/ARCHITECTURE.md
+          test -s docs/SECURITY.md
+          test -s ROADMAP.md
+          echo "Documentation handoff verified; Python lint/tests added in PH-001."
