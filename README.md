@@ -67,4 +67,11 @@ After creating a scenario in the local dashboard, run `price-hunter-worker --onc
 
 ## Notification outbox delivery
 
+For a dedicated Telegram bot, set only `PRICEHUNTER_TELEGRAM_BOT_TOKEN`
+in the local `.env` and run
+`price-hunter-dispatch --env-file .env --pair-telegram`. Send the displayed
+`/start` command to the bot in a private chat, then press Enter in the
+terminal. Subsequent dispatches using the same token and data directory
+reuse that chat. See [notification setup](docs/NOTIFICATIONS.md).
+
 The default command `price-hunter-dispatch` runs in **dry-run** mode, reports confirmed messages eligible for sending, and neither contacts external services nor changes delivery state. To explicitly send **independently confirmed** anomalies, configure Telegram or SMTP credentials locally and invoke `price-hunter-dispatch --send-confirmed`. The process sends a bounded batch once; it is **not** a background daemon. Unverified listing-only candidates are never dispatched, including those from `price-hunter-worker` with fake fixtures. Each channel records success, retryable failures and permanent failures independently in the SQLite outbox. Sending is at-least-once across crashes; a remote send followed by a crash before local acknowledgement can be repeated.
