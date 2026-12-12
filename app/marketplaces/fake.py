@@ -65,8 +65,11 @@ class FakeMarketplaceAdapter:
             if item.price_minor is None:
                 return True
             return (
-                (filters.price_min_minor is None or item.price_minor >= filters.price_min_minor)
-                and (filters.price_max_minor is None or item.price_minor <= filters.price_max_minor)
+                filters.price_min_minor is None
+                or item.price_minor >= filters.price_min_minor
+            ) and (
+                filters.price_max_minor is None
+                or item.price_minor <= filters.price_max_minor
             )
 
         matched = tuple(item for item in self.listings if eligible(item))[
