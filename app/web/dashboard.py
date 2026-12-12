@@ -8,6 +8,8 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.web.editor import register_editor
+
 from app.database.models import (
     AnomalyRecord,
     JobRecord,
@@ -124,4 +126,5 @@ def create_dashboard(factory: sessionmaker[Session]) -> FastAPI:
                 for row in records
             ]
 
+    register_editor(app, factory)
     return app
