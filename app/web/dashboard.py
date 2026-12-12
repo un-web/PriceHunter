@@ -8,14 +8,13 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.web.editor import register_editor
-
 from app.database.models import (
     AnomalyRecord,
     JobRecord,
     PriceHistoryRecord,
     ScenarioRecord,
 )
+from app.web.editor import register_editor
 
 TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
