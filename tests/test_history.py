@@ -25,7 +25,9 @@ def database(tmp_path: Path):
     config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
     config.set_main_option("sqlalchemy.url", f"sqlite:///{path.as_posix()}")
     command.upgrade(config, "head")
-    engine = create_local_engine(AppSettings(database_url=f"sqlite:///{path.as_posix()}"))
+    engine = create_local_engine(
+        AppSettings(database_url=f"sqlite:///{path.as_posix()}")
+    )
     try:
         yield session_factory(engine)
     finally:
@@ -74,17 +76,20 @@ def test_append_and_query_by_conditions(database) -> None:
             region="Москва",
         )
         assert first.id == again.id
-        assert len(
-            price_window(
-                session,
-                offer_id=offer.id,
-                currency="RUB",
-                condition="public",
-                region="Москва",
-                start_at=now - timedelta(days=1),
-                end_at=now + timedelta(days=1),
+        assert (
+            len(
+                price_window(
+                    session,
+                    offer_id=offer.id,
+                    currency="RUB",
+                    condition="public",
+                    region="Москва",
+                    start_at=now - timedelta(days=1),
+                    end_at=now + timedelta(days=1),
+                )
             )
-        ) == 1
+            == 1
+        )
         assert not price_window(
             session,
             offer_id=offer.id,
