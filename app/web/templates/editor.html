@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Price Hunter — {{ heading }}</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 760px; padding: 2rem;
+           margin: auto; color: #162235; background: #f7f9fc; }
+    main { background: white; border: 1px solid #dfe5ec; border-radius: 12px; padding: 1.5rem; }
+    label { display: block; margin: 0.9rem 0 0.3rem; font-weight: 600; }
+    input:not([type=checkbox]), select { width: 100%; padding: 0.6rem; box-sizing: border-box;
+           border: 1px solid #aebccd; border-radius: 6px; font: inherit; }
+    fieldset { margin: 1.2rem 0; border: 1px solid #dfe5ec; border-radius: 8px; }
+    fieldset label { display: inline-block; font-weight: 400; margin: 0.4rem; }
+    button { font: inherit; background: #175cd3; color: white; border: 0;
+             border-radius: 6px; padding: 0.7rem 1.2rem; cursor: pointer; }
+    .note { color: #73560e; }
+    .error { color: #9c2020; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">Назад к мониторингу</a>
+    <h1>{{ heading }}</h1>
+    <p class="note">Редактор только сохраняет параметры. Живой сбор цен не запускается.</p>
+    {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+    <form action="{{ action }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="name">Название сценария</label>
+      <input id="name" name="name" maxlength="160" required value="{{ form.name }}">
+      <fieldset>
+        <legend>Маркетплейсы</legend>
+        {% for marketplace in marketplaces %}
+          <label><input type="checkbox" name="marketplaces" value="{{ marketplace }}"
+            {% if marketplace in form.marketplaces %}checked{% endif %}> {{ marketplace }}</label>
+        {% endfor %}
+      </fieldset>
+      <label for="mode">Режим поиска</label>
+      <select id="mode" name="mode">
+        <option value="query" {% if form.mode == "query" %}selected{% endif %}>Поисковый запрос</option>
+        <option value="category" {% if form.mode == "category" %}selected{% endif %}>Категория</option>
+      </select>
+      <label for="value">Поисковая фраза или название категории</label>
+      <input id="value" name="value" required maxlength="160" value="{{ form.value }}">
+      <label for="region">Регион доставки (необязательно)</label>
+      <input id="region" name="region" maxlength="160" value="{{ form.region }}">
+      <label for="method">Метод обнаружения</label>
+      <select id="method" name="method">
+        <option value="manual_threshold" {% if form.method == "manual_threshold" %}selected{% endif %}>Цена не выше заданной</option>
+        <option value="historical_median" {% if form.method == "historical_median" %}selected{% endif %}>Отклонение от истории цен</option>
+      </select>
+      <label for="target_price">Целевая цена, ₽ (для ручного порога)</label>
+      <input id="target_price" name="target_price" inputmode="decimal" value="{{ form.target_price }}">
+      <label for="threshold_percent">Порог снижения, % (для истории)</label>
+      <input id="threshold_percent" name="threshold_percent" type="number" min="1" max="99"
+             value="{{ form.threshold_percent }}" required>
+      <label for="min_price">Минимальная цена, ₽ (необязательно)</label>
+      <input id="min_price" name="min_price" inputmode="decimal" value="{{ form.min_price }}">
+      <label for="max_price">Максимальная цена, ₽ (необязательно)</label>
+      <input id="max_price" name="max_price" inputmode="decimal" value="{{ form.max_price }}">
+      <label for="interval_minutes">Интервал проверок, минут</label>
+      <input id="interval_minutes" name="interval_minutes" type="number" min="15" max="10080"
+             value="{{ form.interval_minutes }}" required>
+      <fieldset>
+        <legend>Настройки</legend>
+        <label><input type="checkbox" name="telegram" {% if form.telegram %}checked{% endif %}> Telegram</label>
+        <label><input type="checkbox" name="email" {% if form.email %}checked{% endif %}> Email</label>
+        <label><input type="checkbox" name="enabled" {% if form.enabled %}checked{% endif %}> Активен</label>
+      </fieldset>
+      <button type="submit">Сохранить сценарий</button>
+    </form>
+  </main>
+</body>
+</html>
