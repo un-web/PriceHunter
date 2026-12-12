@@ -121,7 +121,11 @@ def mark_retry(
         raise ValueError("only a claimed message can be retried")
     if max_attempts < 1:
         raise ValueError("max_attempts must be positive")
-    if not error_code or len(error_code) > 80 or not error_code.replace("_", "").isalnum():
+    if (
+        not error_code
+        or len(error_code) > 80
+        or not error_code.replace("_", "").isalnum()
+    ):
         raise ValueError("error_code must be a non-secret identifier")
     record.last_error = error_code
     if record.attempts >= max_attempts:
