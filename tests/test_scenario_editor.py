@@ -81,7 +81,8 @@ def test_create_edit_and_html_escape(local) -> None:
     changed = [
         (key, ("historical_median" if key == "method" else value))
         for key, value in fields(edit_token)
-        if key != "target_price" and not (key == "marketplaces" and value == "wildberries")
+        if key != "target_price"
+        and not (key == "marketplaces" and value == "wildberries")
     ]
     edited = client.post(
         edit_url,
