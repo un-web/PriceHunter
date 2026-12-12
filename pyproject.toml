@@ -17,6 +17,7 @@ dev = ["pytest>=8.4,<10", "ruff>=0.11,<1", "httpx>=0.27,<1"]
 [project.scripts]
 price-hunter = "app.__main__:main"
 price-hunter-dashboard = "app.web.server:main"
+price-hunter-worker = "app.worker.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["app", "app.*"]
