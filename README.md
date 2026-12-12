@@ -56,3 +56,7 @@ without network access, credentials, or marketplace connections.
 
 Use feature branches and pull requests. Do not commit credentials, local
 profiles, or databases.
+
+## Local read-only dashboard
+
+After installation, run `price-hunter-dashboard` (optional: `--port 8000` or `--env-file .env`). The process applies local SQLite migrations and serves only `http://127.0.0.1:8000`. It displays stored scenarios, jobs, anomaly records and basic read-only API endpoints. **Live marketplace monitoring is not enabled.** Never expose the dashboard publicly without adding authentication and access controls.
