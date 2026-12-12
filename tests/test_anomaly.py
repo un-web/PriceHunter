@@ -74,4 +74,4 @@ def test_cross_market_unavailable_in_this_milestone() -> None:
 )
 def test_invalid_inputs(kwargs: dict) -> None:
     with pytest.raises(ValueError):
-        analyze_price(method="historical_median", **kwargs)
+        analyze_price(method="historical_median", **({"current_minor": 100} | kwargs))
