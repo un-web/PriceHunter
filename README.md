@@ -2,7 +2,7 @@
 
 Local, single-user price anomaly discovery from public marketplace catalogs.
 
-**Status:** v0.1 bootstrap. The CLI displays help and the installed version.
+**Status:** v0.1 foundation. The CLI displays help and the installed version and validates local settings.
 
 **Targets:** Ozon, Wildberries, Yandex Market, Megamarket, AliExpress. **Modes:** search query and product category; anonymous browsing. **Capacity goal:** 50–200 configured scenarios. **Alerts:** Telegram and email. No automatic purchases.
 
@@ -20,6 +20,28 @@ python -m pip install ".[dev]"
 price-hunter --help
 python -m app --version
 ```
+
+## Local configuration
+
+Run `price-hunter --check-config` to validate defaults and process environment
+variables. To load a local file, copy `.env.example` to `.env` and run
+`price-hunter --check-config --env-file .env`. Nonempty environment variables
+override file values. Relative paths resolve from the working directory.
+
+`PRICEHUNTER_DATA_DIR` defaults to `data`. The database URL defaults to
+`pricehunter.sqlite3` in that directory. To override it, use a local SQLite
+file URL (`sqlite:///relative.db` or `sqlite:////absolute/path.db`). The
+supported extensions are `.db`, `.sqlite`, and `.sqlite3`.
+`PRICEHUNTER_LOG_LEVEL` accepts `DEBUG`, `INFO`, `WARNING`, `ERROR`, and
+`CRITICAL`.
+
+Telegram and email credentials and addresses are optional. The SMTP port
+defaults to `587`. Validation checks settings without creating directories,
+opening the database, or contacting notification services. Notification
+delivery and service-specific completeness checks belong to the transport
+implementations.
+
+## Checks
 
 Run the same checks as GitHub Actions after installation.
 
