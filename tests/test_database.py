@@ -12,8 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from app.database import create_local_engine, session_factory
 from app.database.models import (
     MarketplaceRecord,
-    OfferRecord,
     ObservationRecord,
+    OfferRecord,
     PriceHistoryRecord,
     ProductRecord,
 )
