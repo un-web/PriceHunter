@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Price Hunter — мониторинг</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 1080px; margin: auto;
+           padding: 2rem; background: #f7f9fc; color: #162235; }
+    header, section { background: white; border: 1px solid #dfe5ec;
+                       border-radius: 12px; padding: 1.2rem; margin-bottom: 1rem; }
+    h1 { margin-top: 0; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .6rem; border-bottom: 1px solid #e6ebf0; text-align: left; }
+    th { color: #45566d; }
+    .note { color: #73560e; }
+    a { color: #175cd3; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Price Hunter</h1>
+  <p>Локальная панель просмотра состояния</p>
+  <p class="note">Реальные интеграции с маркетплейсами пока не настроены.
+     Данные могут отсутствовать либо быть тестовыми.</p>
+</header>
+<section>
+  <h2>Сценарии ({{ scenarios|length }})</h2>
+  <table><thead><tr><th>ID</th><th>Название</th><th>Активность</th></tr></thead>
+  <tbody>
+  {% for item in scenarios %}
+    <tr><td>{{ item.id }}</td><td>{{ item.name }}</td>
+        <td>{{ "Да" if item.enabled else "Нет" }}</td></tr>
+  {% else %}
+    <tr><td colspan="3">Сценариев пока нет</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+<section>
+  <h2>Очередь заданий ({{ jobs|length }})</h2>
+  <table><thead><tr><th>ID</th><th>Сценарий</th><th>Площадка</th>
+    <th>Статус</th><th>Следующая проверка</th></tr></thead>
+  <tbody>
+  {% for item in jobs %}
+    <tr><td>{{ item.id }}</td><td>{{ item.scenario_id }}</td>
+        <td>{{ item.marketplace }}</td><td>{{ item.status }}</td>
+        <td>{{ item.due_at }}</td></tr>
+  {% else %}
+    <tr><td colspan="5">Очередь пуста</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+<section>
+  <h2>Ценовые аномалии ({{ anomalies|length }})</h2>
+  <table><thead><tr><th>ID</th><th>Метод</th><th>Отклонение</th>
+    <th>Проверка</th></tr></thead>
+  <tbody>
+  {% for item in anomalies %}
+    <tr><td>{{ item.id }}</td><td>{{ item.method }}</td>
+        <td>{{ item.deviation_percent }}%</td>
+        <td>{{ item.verification_status }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">Подтверждённых находок пока нет</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+<footer>API: <a href="/api/health">состояние</a>,
+  <a href="/api/scenarios">сценарии</a>, <a href="/api/jobs">задания</a>,
+  <a href="/api/anomalies">аномалии</a>.</footer>
+</body>
+</html>
