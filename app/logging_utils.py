@@ -14,9 +14,20 @@ scenario_id: ContextVar[str | None] = ContextVar(
 
 _SECRET_PATTERNS = (
     (re.compile(r"(?i)bearer\s+[^\s]+"), "Bearer [REDACTED]"),
-    (re.compile(r"(?i)(bot_token|api_key|password|secret|authorization)\s*[:=]\s*[^\s,;]+"), r"\1=[REDACTED]"),
-    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
-    (re.compile(r"(?i)([?&](?:token|key|password|email|code)=)[^&\s]+"), r"\1[REDACTED]"),
+    (
+        re.compile(
+            r"(?i)(bot_token|api_key|password|secret|authorization)\s*[:=]\s*[^\s,;]+"
+        ),
+        r"\1=[REDACTED]",
+    ),
+    (
+        re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+        "[REDACTED_EMAIL]",
+    ),
+    (
+        re.compile(r"(?i)([?&](?:token|key|password|email|code)=)[^&\s]+"),
+        r"\1[REDACTED]",
+    ),
 )
 
 
