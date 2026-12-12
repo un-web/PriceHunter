@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.database.models import NotificationOutboxRecord
+from app.database.models import AnomalyRecord, NotificationOutboxRecord
 
 
 def _utc(value: datetime) -> datetime:
@@ -54,26 +54,38 @@ def enqueue(
 
 
 def claim_due(
-    session: Session, *, now: datetime, limit: int = 20
+    session: Session,
+    *,
+    now: datetime,
+    limit: int = 20,
+    channels: tuple[str, ...] | None = None,
+    verified_only: bool = False,
 ) -> list[NotificationOutboxRecord]:
-    """Claim pending due messages; run under a single-worker local lease."""
+    """Claim due messages; optionally restrict to confirmed anomalies and channels."""
     now = _utc(now)
     if not 1 <= limit <= 100:
         raise ValueError("limit must be within 1..100")
-    ids = list(
-        session.scalars(
-            select(NotificationOutboxRecord.id)
-            .where(
-                NotificationOutboxRecord.status == "pending",
-                (
-                    (NotificationOutboxRecord.next_attempt_at.is_(None))
-                    | (NotificationOutboxRecord.next_attempt_at <= now)
-                ),
-            )
-            .order_by(NotificationOutboxRecord.id)
-            .limit(limit)
+    if channels is not None and not channels:
+        return []
+    query = select(NotificationOutboxRecord.id)
+    if verified_only:
+        query = query.join(
+            AnomalyRecord, AnomalyRecord.id == NotificationOutboxRecord.anomaly_id
+        ).where(AnomalyRecord.verification_status == "confirmed")
+    if channels is not None:
+        query = query.where(NotificationOutboxRecord.channel.in_(channels))
+    query = (
+        query.where(
+            NotificationOutboxRecord.status == "pending",
+            (
+                (NotificationOutboxRecord.next_attempt_at.is_(None))
+                | (NotificationOutboxRecord.next_attempt_at <= now)
+            ),
         )
+        .order_by(NotificationOutboxRecord.id)
+        .limit(limit)
     )
+    ids = list(session.scalars(query))
     if not ids:
         return []
     session.execute(
@@ -135,6 +147,20 @@ def mark_retry(
         record.status = "pending"
         delay = min(3600, 30 * (2 ** max(0, record.attempts - 1)))
         record.next_attempt_at = _utc(now) + timedelta(seconds=delay)
+    session.flush()
+
+
+def mark_permanent_failure(
+    session: Session, record: NotificationOutboxRecord, *, error_code: str
+) -> None:
+    """Stop retrying a nonrecoverable delivery error."""
+    if record.status != "sending":
+        raise ValueError("only a claimed message can be failed")
+    if not error_code or not error_code.replace("_", "").isalnum():
+        raise ValueError("error_code must be non-secret")
+    record.status = "failed"
+    record.last_error = error_code[:80]
+    record.next_attempt_at = None
     session.flush()
 
 
