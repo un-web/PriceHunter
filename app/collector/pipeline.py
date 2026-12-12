@@ -168,6 +168,13 @@ async def collect_scenario(
                 )
                 if prior is not None:
                     continue
+                channels = tuple(
+                    channel
+                    for channel in ("telegram", "email")
+                    if getattr(scenario.notifications, channel)
+                )
+                if not channels:
+                    continue
                 anomaly = AnomalyRecord(
                     observation_id=obs.id,
                     method=method,
@@ -184,9 +191,7 @@ async def collect_scenario(
                 session.add(anomaly)
                 session.flush()
                 candidates += 1
-                for channel in ("telegram", "email"):
-                    if not getattr(scenario.notifications, channel):
-                        continue
+                for channel in channels:
                     enqueue(
                         session,
                         anomaly_id=anomaly.id,
@@ -210,7 +215,7 @@ async def collect_scenario(
         seen_cursors.add(page.next_cursor)
         cursor = page.next_cursor
     return CollectionSummary(
-        AdapterStatus.LIMIT_REACHED if hasattr(AdapterStatus, "LIMIT_REACHED") else AdapterStatus.UNSUPPORTED,
+        AdapterStatus.LIMIT_REACHED,
         observations,
         candidates,
         queued,
