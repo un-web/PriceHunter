@@ -17,8 +17,12 @@ from pydantic import (
     model_validator,
 )
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-Term = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)
+]
+Term = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 
 
@@ -81,9 +85,7 @@ class AnomalyRules(StrictModel):
             "category_statistics",
             "cross_market",
         ]
-    ] = Field(
-        default_factory=lambda: {"manual_threshold"}
-    )
+    ] = Field(default_factory=lambda: {"manual_threshold"})
     threshold_percent: int = Field(default=35, ge=1, le=99)
     target_price_minor: int | None = Field(default=None, gt=0)
     history_days: int = Field(default=30, ge=1, le=365)
@@ -148,7 +150,5 @@ class Scenario(StrictModel):
             and self.filters.price_min_minor is not None
             and self.anomaly.target_price_minor < self.filters.price_min_minor
         ):
-            raise ValueError(
-                "target_price_minor must not be below price_min_minor"
-            )
+            raise ValueError("target_price_minor must not be below price_min_minor")
         return self
