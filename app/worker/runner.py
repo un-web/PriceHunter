@@ -4,7 +4,6 @@ This worker is intentionally offline-only. Real marketplace adapters are
 rejected until documented permission and a separate explicit opt-in exist.
 """
 
-import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -136,7 +135,7 @@ async def run_once(
                         now=now,
                         max_pages=max_pages,
                     )
-            except (Exception, asyncio.CancelledError):
+            except Exception:
                 failed = True
 
         with factory.begin() as session:
