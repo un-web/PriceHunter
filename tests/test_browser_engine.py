@@ -55,16 +55,15 @@ def test_allowlist_and_limit() -> None:
         ("Too many requests", BrowserStatus.ACCESS_RESTRICTED),
     ],
 )
-def test_blocking_challenge_stops_session(
-    text: str, expected: BrowserStatus
-) -> None:
+def test_blocking_challenge_stops_session(text: str, expected: BrowserStatus) -> None:
     navigator = engine(FakeDriver(text))
     result = asyncio.run(navigator.visit("https://example.test"))
     assert result.status == expected
     assert navigator.stopped
-    assert asyncio.run(
-        navigator.visit("https://example.test/next")
-    ).status == BrowserStatus.LIMIT_REACHED
+    assert (
+        asyncio.run(navigator.visit("https://example.test/next")).status
+        == BrowserStatus.LIMIT_REACHED
+    )
 
 
 def test_close() -> None:
