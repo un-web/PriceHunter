@@ -64,3 +64,7 @@ After installation, run `price-hunter-dashboard` (optional: `--port 8000` or `--
 ## Offline fixture worker
 
 After creating a scenario in the local dashboard, run `price-hunter-worker --once --fixtures config/offline-listings.example.json` to execute one bounded batch against **synthetic local fixtures only**. Scenarios whose marketplace is not supplied in that JSON file are not scheduled. The worker stores public-listing observations, anomalies labeled **unverified**, and pending Telegram/Email outbox entries in SQLite. It **never** contacts a marketplace or sends notifications. Repeat runs respect configured schedules. This command is not a continuous background service.
+
+## Notification outbox delivery
+
+The default command `price-hunter-dispatch` runs in **dry-run** mode, reports confirmed messages eligible for sending, and neither contacts external services nor changes delivery state. To explicitly send **independently confirmed** anomalies, configure Telegram or SMTP credentials locally and invoke `price-hunter-dispatch --send-confirmed`. The process sends a bounded batch once; it is **not** a background daemon. Unverified listing-only candidates are never dispatched, including those from `price-hunter-worker` with fake fixtures. Each channel records success, retryable failures and permanent failures independently in the SQLite outbox. Sending is at-least-once across crashes; a remote send followed by a crash before local acknowledgement can be repeated.
