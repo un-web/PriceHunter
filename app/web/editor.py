@@ -36,7 +36,9 @@ def _minor(text: str) -> int | None:
         raise ValueError("Цена должна быть числом с точностью до копейки") from error
     minor = value * 100
     if not minor.is_finite() or minor < 0 or minor != minor.to_integral_value():
-        raise ValueError("Цена должна быть неотрицательной, максимум две цифры после запятой")
+        raise ValueError(
+            "Цена должна быть неотрицательной, максимум две цифры после запятой"
+        )
     return int(minor)
 
 
@@ -49,11 +51,20 @@ def _rubles(minor: int | None) -> str:
 def _initial_form(scenario: Scenario | None = None) -> dict:
     if scenario is None:
         return {
-            "name": "", "marketplaces": ["ozon"], "mode": "query",
-            "value": "", "region": "", "method": "manual_threshold",
-            "target_price": "", "threshold_percent": "35",
-            "min_price": "", "max_price": "", "interval_minutes": "360",
-            "telegram": True, "email": True, "enabled": True,
+            "name": "",
+            "marketplaces": ["ozon"],
+            "mode": "query",
+            "value": "",
+            "region": "",
+            "method": "manual_threshold",
+            "target_price": "",
+            "threshold_percent": "35",
+            "min_price": "",
+            "max_price": "",
+            "interval_minutes": "360",
+            "telegram": True,
+            "email": True,
+            "enabled": True,
         }
     return {
         "name": scenario.name,
@@ -113,9 +124,7 @@ def _from_fields(fields: dict[str, list[str]]) -> tuple[Scenario, dict]:
             "threshold_percent": values["threshold_percent"],
         },
         "schedule": {"interval_minutes": values["interval_minutes"]},
-        "notifications": {
-            "telegram": values["telegram"], "email": values["email"]
-        },
+        "notifications": {"telegram": values["telegram"], "email": values["email"]},
         "region": values["region"] or None,
     }
     return Scenario.model_validate(config), values
@@ -126,15 +135,24 @@ async def _read_fields(request: Request, csrf_token: str) -> dict[str, list[str]
     if host not in ALLOWED_HOSTS:
         raise HTTPException(403, "Local access only")
     origin = request.headers.get("origin")
-    if origin is not None and origin.rstrip("/") != f"{request.url.scheme}://{request.headers.get('host')}":
+    if (
+        origin is not None
+        and origin.rstrip("/")
+        != f"{request.url.scheme}://{request.headers.get('host')}"
+    ):
         raise HTTPException(403, "Invalid form origin")
-    if request.headers.get("content-type", "").split(";")[0] != "application/x-www-form-urlencoded":
+    if (
+        request.headers.get("content-type", "").split(";")[0]
+        != "application/x-www-form-urlencoded"
+    ):
         raise HTTPException(415, "Form encoding required")
     content = await request.body()
     if len(content) > 8192:
         raise HTTPException(413, "Form is too large")
     try:
-        fields = parse_qs(content.decode("utf-8"), keep_blank_values=True, max_num_fields=40)
+        fields = parse_qs(
+            content.decode("utf-8"), keep_blank_values=True, max_num_fields=40
+        )
     except (UnicodeError, ValueError):
         raise HTTPException(400, "Invalid form") from None
     supplied = fields.pop("csrf_token", [""])[0]
@@ -177,7 +195,11 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
                 form_html(
                     {
                         **_initial_form(),
-                        **{key: item[0] for key, item in fields.items() if key != "marketplaces"},
+                        **{
+                            key: item[0]
+                            for key, item in fields.items()
+                            if key != "marketplaces"
+                        },
                         "marketplaces": fields.get("marketplaces", []),
                         "telegram": "telegram" in fields,
                         "email": "email" in fields,
@@ -237,7 +259,11 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
                 form_html(
                     {
                         **_initial_form(),
-                        **{key: item[0] for key, item in fields.items() if key != "marketplaces"},
+                        **{
+                            key: item[0]
+                            for key, item in fields.items()
+                            if key != "marketplaces"
+                        },
                         "marketplaces": fields.get("marketplaces", []),
                         "telegram": "telegram" in fields,
                         "email": "email" in fields,
