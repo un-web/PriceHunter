@@ -57,21 +57,31 @@ def test_product_offer_variant_and_price_history(tmp_path: Path) -> None:
         session.add(product)
         session.flush()
         offer = OfferRecord(
-            product_id=product.id, marketplace_id="ozon", source_id="123",
-            seller_key="seller", variant_key="2TB", url="https://example.test/123",
+            product_id=product.id,
+            marketplace_id="ozon",
+            source_id="123",
+            seller_key="seller",
+            variant_key="2TB",
+            url="https://example.test/123",
         )
         session.add(offer)
         session.flush()
         obs = ObservationRecord(
-            offer_id=offer.id, source_url=offer.url, parse_status="ok",
+            offer_id=offer.id,
+            source_url=offer.url,
+            parse_status="ok",
             observed_at=observed,
         )
         session.add(obs)
         session.flush()
         session.add(
             PriceHistoryRecord(
-                observation_id=obs.id, offer_id=offer.id, price_minor=199900,
-                currency="RUB", price_condition="public", observed_at=observed,
+                observation_id=obs.id,
+                offer_id=offer.id,
+                price_minor=199900,
+                currency="RUB",
+                price_condition="public",
+                observed_at=observed,
             )
         )
     with factory() as session:
@@ -90,8 +100,11 @@ def test_foreign_keys_enforced(tmp_path: Path) -> None:
     with pytest.raises(IntegrityError), session_factory(engine).begin() as session:
         session.add(
             OfferRecord(
-                marketplace_id="missing", source_id="1", seller_key="",
-                variant_key="", url="https://example.test",
+                marketplace_id="missing",
+                source_id="1",
+                seller_key="",
+                variant_key="",
+                url="https://example.test",
             )
         )
     engine.dispose()
