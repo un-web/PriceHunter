@@ -15,6 +15,7 @@ class AdapterStatus(StrEnum):
     CAPTCHA = "captcha"
     PARSE_ERROR = "parse_error"
     TIMEOUT = "timeout"
+    LIMIT_REACHED = "limit_reached"
 
 
 class AdapterError(Exception):
