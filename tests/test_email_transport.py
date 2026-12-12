@@ -73,9 +73,7 @@ def test_auth_error_redacted() -> None:
     connection.fail_auth = True
     with pytest.raises(EmailDeliveryError) as raised:
         asyncio.run(
-            make_transport(connection).send(
-                subject="Price Hunter", text="Hello"
-            )
+            make_transport(connection).send(subject="Price Hunter", text="Hello")
         )
     assert not raised.value.retryable
     assert "private-password" not in str(raised.value)
