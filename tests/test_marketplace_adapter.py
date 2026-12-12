@@ -13,7 +13,9 @@ from app.marketplaces import (
 from app.scenarios import PriceFilters, SearchSpec
 
 
-def listing(source_id: str, price_minor: int | None, title: str = "SSD") -> PublicListing:
+def listing(
+    source_id: str, price_minor: int | None, title: str = "SSD"
+) -> PublicListing:
     return PublicListing(
         source_id=source_id,
         url=f"https://example.test/{source_id}",
@@ -87,7 +89,9 @@ def test_unsupported_sort_and_closing() -> None:
     asyncio.run(fake.close())
     with pytest.raises(RuntimeError, match="closed"):
         asyncio.run(
-            fake.browse(search=SearchSpec(mode="query", value="SSD"), filters=PriceFilters())
+            fake.browse(
+                search=SearchSpec(mode="query", value="SSD"), filters=PriceFilters()
+            )
         )
 
 
