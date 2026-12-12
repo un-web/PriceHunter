@@ -12,9 +12,9 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    StringConstraints,
     field_validator,
     model_validator,
+    StringConstraints,
 )
 
 
