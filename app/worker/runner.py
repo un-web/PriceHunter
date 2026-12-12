@@ -13,15 +13,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.collector.pipeline import CollectionSummary, collect_scenario
 from app.database.models import JobRecord, MarketplaceRecord, ScenarioRecord
 from app.marketplaces import AdapterStatus, FakeMarketplaceAdapter
+from app.scenarios import Scenario
 from app.scheduler import (
     claim_due,
     complete_job,
     ensure_job,
     fail_job,
-    pause_job,
     recover_expired,
 )
-from app.scenarios import Scenario
 
 PRIORITIES = {"low": -1, "normal": 0, "high": 1}
 
