@@ -77,14 +77,20 @@ def test_close() -> None:
 def test_timeouts_are_reported() -> None:
     class SlowDriver(FakeDriver):
         async def open(self, url: str) -> None:
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(2)
+
+    with pytest.raises(ValueError):
+        NavigationPolicy(
+            allowed_hosts=frozenset({"example.test"}),
+            timeout_seconds=0.001,
+        )
 
     navigator = BrowserEngine(
         SlowDriver(),
         NavigationPolicy(
             allowed_hosts=frozenset({"example.test"}),
-            timeout_seconds=0.001,
+            timeout_seconds=1,
         ),
     )
-    with pytest.raises(ValueError):
-        asyncio.run(navigator.visit("https://example.test"))
+    result = asyncio.run(navigator.visit("https://example.test"))
+    assert result.status == BrowserStatus.TIMEOUT
