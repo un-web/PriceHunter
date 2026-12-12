@@ -44,7 +44,7 @@ class UrlLibTelegramClient:
             except HTTPError as error:
                 # The original exception may contain a bot token in its URL.
                 return error.code, {}
-            except (URLError, TimeoutError, ValueError) as error:
+            except (URLError, TimeoutError, ValueError):
                 raise TelegramDeliveryError("NETWORK_FAILURE", True) from None
 
         return await asyncio.to_thread(perform)
