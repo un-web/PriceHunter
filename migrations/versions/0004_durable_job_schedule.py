@@ -17,9 +17,7 @@ def upgrade() -> None:
     op.add_column(
         "jobs", sa.Column("priority", sa.Integer(), nullable=False, server_default="0")
     )
-    op.add_column(
-        "jobs", sa.Column("lease_expires_at", sa.DateTime(timezone=True))
-    )
+    op.add_column("jobs", sa.Column("lease_expires_at", sa.DateTime(timezone=True)))
     op.create_index(
         "uq_job_scenario_marketplace",
         "jobs",
