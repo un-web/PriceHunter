@@ -9,7 +9,10 @@ from urllib.parse import urlsplit
 
 from app.scenarios import Marketplace
 
-_PRICE_PATTERN = re.compile(r"^\s*([0-9][0-9 \u00a0\u202f]*([.,][0-9]{1,2})?)\s*(₽|руб\.?|RUB|\$|USD|€|EUR|¥|CNY)\s*$", re.IGNORECASE)
+_PRICE_PATTERN = re.compile(
+    r"^\s*([0-9][0-9 \u00a0\u202f]*([.,][0-9]{1,2})?)\s*(₽|руб\.?|RUB|\$|USD|€|EUR|¥|CNY)\s*$",
+    re.IGNORECASE,
+)
 _SYMBOL_CURRENCY = {
     "₽": "RUB",
     "РУБ": "RUB",
@@ -41,9 +44,7 @@ class RawCatalogListing:
     variant_key: str = ""
     region: str | None = None
     price_condition: str = "public_listing"
-    observed_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    observed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     provenance: dict[str, str] = field(default_factory=dict)
 
 
@@ -68,7 +69,9 @@ def _parse_minor(value: str) -> tuple[int, str]:
     match = _PRICE_PATTERN.fullmatch(value)
     if match is None:
         raise ValueError("unrecognized public price")
-    raw_amount = match.group(1).replace(" ", "").replace("\u00a0", "").replace("\u202f", "")
+    raw_amount = (
+        match.group(1).replace(" ", "").replace("\u00a0", "").replace("\u202f", "")
+    )
     currency = _SYMBOL_CURRENCY[match.group(3).upper()]
     amount_text = raw_amount.replace(",", ".")
     try:
