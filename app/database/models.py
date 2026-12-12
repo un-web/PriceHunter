@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -133,6 +134,7 @@ class ObservationRecord(Base):
 
 class PriceHistoryRecord(Base):
     __tablename__ = "price_history"
+    __table_args__ = (Index("uq_price_history_observation", "observation_id", unique=True),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     observation_id: Mapped[int] = mapped_column(
