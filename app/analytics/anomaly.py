@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-from statistics import median
 
 
 class AnomalyStatus(StrEnum):
@@ -22,6 +21,14 @@ class AnomalyDecision:
     deviation_percent: Decimal | None
     sample_count: int
     reason: str
+
+
+def _median(values: tuple[int, ...] | list[Decimal]) -> Decimal:
+    ordered = sorted(Decimal(value) for value in values)
+    center = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[center]
+    return (ordered[center - 1] + ordered[center]) / 2
 
 
 def _deviation(reference: Decimal, current: int) -> Decimal:
@@ -95,13 +102,13 @@ def analyze_price(
             "not enough comparable baseline observations",
         )
 
-    reference = Decimal(median(reference_samples_minor))
+    reference = _median(reference_samples_minor)
     deviation = _deviation(reference, current_minor)
 
     if method == "category_statistics":
         # Conservative dispersion check for genuinely comparable SKU groups.
         deviations = [abs(Decimal(value) - reference) for value in reference_samples_minor]
-        mad = Decimal(median(deviations))
+        mad = _median(deviations)
         is_outlier = Decimal(current_minor) < reference - 3 * mad
     else:
         is_outlier = True
