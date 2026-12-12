@@ -3,12 +3,12 @@
 import hmac
 import secrets
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from pathlib import Path
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -171,7 +171,7 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
     async def create_scenario(request: Request):
         fields = await _read_fields(request, csrf_token)
         try:
-            scenario, values = _from_fields(fields)
+            scenario, _ = _from_fields(fields)
         except (ValidationError, ValueError):
             return HTMLResponse(
                 form_html(
@@ -231,7 +231,7 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
             if existing is None:
                 raise HTTPException(404, "Scenario not found")
         try:
-            scenario, values = _from_fields(fields)
+            scenario, _ = _from_fields(fields)
         except (ValidationError, ValueError):
             return HTMLResponse(
                 form_html(
