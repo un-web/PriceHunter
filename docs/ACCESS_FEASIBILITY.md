@@ -7,12 +7,15 @@ Assessment date: 2026-12-12. This is a conservative desk review of publicly disc
 | Marketplace | Status for anonymous automated catalog monitoring | Evidence | Integration decision |
 | --- | --- | --- | --- |
 | Ozon | UNKNOWN — permission not established | Official [Seller API](https://docs.ozon.ru/global/api/intro/) requires seller API credentials; [OAuth/app access](https://docs.ozon.ru/api/oauth-and-apps/) targets authorized apps, not anonymous consumer catalog collection. | No live adapter until consumer-site access rights and applicable restrictions are confirmed. |
-| Wildberries | UNKNOWN — permission not established | [WB API authorization](https://dev.wildberries.ru/knowledge-base/articles/019d49a1-0d73-71e9-be3e-b2c44567470c/sistema-avtorizatsii-wb-api) describes authenticated access to store data. | Confirm a separate consumer catalog source before implementation. |
+| Wildberries | UNKNOWN — permission not established | Official [WB API docs](https://dev.wildberries.ru/docs/openapi/api-information) describe token/auth-based integration. Public docs availability does not imply public consumer-product data permission. | Do not assume seller API provides an anonymous shopping feed. |
 | Yandex Market | UNKNOWN — permission not established | [Consumer terms](https://yandex.ru/legal/market_termsofuse/ru/) refer to a service license. The [documented seller API](https://yandex.ru/dev/market/partner-api/doc/ru/) manages seller data. | Confirm with Market whether a consumer feed supports anonymous monitoring and local history. |
 | Megamarket | RESTRICTED for anonymous website collection | Section 1.5 of the [website terms](https://megamarket.ru/info/eula/) restricts extraction. Sections 3.1 and 4.1 of the [agent terms](https://megamarket.ru/info/ai-terms/) allow selected actions such as reading prices after account sign-in and user approval. The [OpenAPI](https://openapi.megamarket.ru/) serves seller integrations. | Seek a separate permitted feed that works without a marketplace account. |
 | AliExpress | RESTRICTED for systematic collection from AliExpress.com | Section 3.2(a) of the [AliExpress.com terms](https://terms.alicdn.com/legal-agreement/terms/suit_bu1_aliexpress/suit_bu1_aliexpress202204182115_66077.html) requires written permission for systematic collection into a database. Confirm the applicable terms separately for other regional domains. | Obtain a permitted source with region and use rights documented before implementation. |
 
 ## First live test
+
+The updated [WB API authorization guide](https://dev.wildberries.ru/knowledge-base/articles/019d49a1-0d73-71e9-be3e-b2c44567470c/sistema-avtorizatsii-wb-api)
+confirms that documented WB API tokens grant access to store data.
 
 The review has yet to confirm an anonymous catalog source for the first live
 test. Request confirmation from one target marketplace for an official feed
