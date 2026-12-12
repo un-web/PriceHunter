@@ -88,8 +88,9 @@ def claim_due(
     )
     claimed = list(
         session.scalars(
-            select(JobRecord)
-            .where(JobRecord.id.in_(ids), JobRecord.status == "RUNNING")
+            select(JobRecord).where(
+                JobRecord.id.in_(ids), JobRecord.status == "RUNNING"
+            )
         )
     )
     for job in claimed:
@@ -104,9 +105,7 @@ def claim_due(
     return claimed
 
 
-def _finish_run(
-    session: Session, job_id: int, now: datetime, status: str
-) -> None:
+def _finish_run(session: Session, job_id: int, now: datetime, status: str) -> None:
     run = session.scalar(
         select(RunRecord)
         .where(RunRecord.job_id == job_id, RunRecord.status == "RUNNING")
