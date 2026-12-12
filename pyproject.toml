@@ -30,4 +30,6 @@ select = ["E4", "E7", "E9", "F", "I"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
-\n[tool.setuptools.package-data]\n"app.web" = ["templates/*.html"]\n
+
+[tool.setuptools.package-data]
+"app.web" = ["templates/*.html"]
