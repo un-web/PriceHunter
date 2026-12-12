@@ -62,6 +62,9 @@ class ScenarioMarketplaceRecord(Base):
 
 class JobRecord(Base):
     __tablename__ = "jobs"
+    __table_args__ = (
+        Index("uq_job_scenario_marketplace", "scenario_id", "marketplace_id", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     scenario_id: Mapped[int] = mapped_column(ForeignKey("scenarios.id"), nullable=False)
@@ -71,6 +74,8 @@ class JobRecord(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING")
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RunRecord(Base):
