@@ -45,7 +45,9 @@ class ScenarioRecord(Base):
 class ScenarioMarketplaceRecord(Base):
     __tablename__ = "scenario_marketplaces"
     __table_args__ = (
-        UniqueConstraint("scenario_id", "marketplace_id", name="uq_scenario_marketplace"),
+        UniqueConstraint(
+            "scenario_id", "marketplace_id", name="uq_scenario_marketplace"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -61,9 +63,7 @@ class JobRecord(Base):
     __tablename__ = "jobs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    scenario_id: Mapped[int] = mapped_column(
-        ForeignKey("scenarios.id"), nullable=False
-    )
+    scenario_id: Mapped[int] = mapped_column(ForeignKey("scenarios.id"), nullable=False)
     marketplace_id: Mapped[str] = mapped_column(
         ForeignKey("marketplaces.id"), nullable=False
     )
@@ -169,9 +169,7 @@ class NotificationOutboxRecord(Base):
     __table_args__ = (UniqueConstraint("idempotency_key", "channel"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    anomaly_id: Mapped[int] = mapped_column(
-        ForeignKey("anomalies.id"), nullable=False
-    )
+    anomaly_id: Mapped[int] = mapped_column(ForeignKey("anomalies.id"), nullable=False)
     channel: Mapped[str] = mapped_column(String(32), nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(250), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
