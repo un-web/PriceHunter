@@ -75,7 +75,14 @@ class PriceFilters(StrictModel):
 
 
 class AnomalyRules(StrictModel):
-    methods: set[Literal["manual_threshold", "historical_median", "category_statistics", "cross_market"]] = Field(
+    methods: set[
+        Literal[
+            "manual_threshold",
+            "historical_median",
+            "category_statistics",
+            "cross_market",
+        ]
+    ] = Field(
         default_factory=lambda: {"manual_threshold"}
     )
     threshold_percent: int = Field(default=35, ge=1, le=99)
