@@ -55,9 +55,7 @@ def _message(session: Session, item: NotificationOutboxRecord) -> str:
     if obs is None:
         raise ValueError("missing observation")
     price = session.scalar(
-        select(PriceHistoryRecord).where(
-            PriceHistoryRecord.observation_id == obs.id
-        )
+        select(PriceHistoryRecord).where(PriceHistoryRecord.observation_id == obs.id)
     )
     if price is None:
         raise ValueError("missing price history")
@@ -157,4 +155,6 @@ async def dispatch_confirmed(
             else:
                 mark_permanent_failure(session, item, error_code=code)
                 failed += 1
-    return DeliverySummary(eligible, len(claimed_ids), delivered, retried, failed, False)
+    return DeliverySummary(
+        eligible, len(claimed_ids), delivered, retried, failed, False
+    )
