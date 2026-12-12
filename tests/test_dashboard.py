@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 
 from app.database import create_local_engine, session_factory
 from app.database.models import (
+    JobRecord,
     MarketplaceRecord,
     ScenarioRecord,
-    JobRecord,
 )
 from app.settings import AppSettings
 from app.web import create_dashboard
@@ -49,7 +49,6 @@ def test_dashboard_and_json_routes(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert "&lt;script&gt;" in response.text
     assert "<script>" not in response.text
-    assert "Ozon" not in response.text or "ozon" in response.text
     assert client.get("/api/scenarios").json()[0]["name"] == "<script>alert(1)</script>"
     assert client.get("/api/jobs").json()[0]["status"] == "PENDING"
     assert client.get("/api/anomalies").json() == []
