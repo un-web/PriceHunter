@@ -12,11 +12,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     field_validator,
     model_validator,
-    StringConstraints,
 )
-
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Term = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
