@@ -1,10 +1,11 @@
 """Bounded offline-compatible monitor pipeline; never sends notifications.
 
 The caller supplies a permitted adapter and an explicit transaction/session.
-Only listing-level evidence is stored; anomalies remain unverified until
-independent detail evidence exists. Notification records are queued, not sent.
+Anomalies can be confirmed using an explicitly supplied detail reader.
+Notification records are queued for separate delivery.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -12,6 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.analytics import AnomalyStatus, analyze_price
+from app.collector.normalize import NormalizedOffer, ParseStatus
+from app.collector.verify import VerificationResult, VerificationStatus, verify_offer
 from app.database.history import append_price, price_window
 from app.database.models import (
     AnomalyRecord,
@@ -20,9 +23,14 @@ from app.database.models import (
     ObservationRecord,
     OfferRecord,
 )
-from app.marketplaces import AdapterStatus, MarketplaceAdapter
+from app.marketplaces import (
+    AdapterError,
+    AdapterStatus,
+    MarketplaceAdapter,
+    PublicListing,
+)
 from app.notifications import enqueue
-from app.scenarios import Scenario
+from app.scenarios import Marketplace, Scenario
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,9 @@ async def collect_scenario(
     *,
     now: datetime,
     max_pages: int = 10,
+    read_detail: Callable[[PublicListing], Awaitable[NormalizedOffer | None]]
+    | None = None,
+    max_details: int = 10,
 ) -> CollectionSummary:
     """Collect and evaluate listings in one caller-owned database transaction.
 
@@ -52,6 +63,8 @@ async def collect_scenario(
         raise ValueError("now must be timezone aware")
     if not 1 <= max_pages <= 50:
         raise ValueError("max_pages must be between 1 and 50")
+    if not 1 <= max_details <= 50:
+        raise ValueError("max_details must be between 1 and 50")
     marketplace = adapter.capabilities.marketplace
     if marketplace not in scenario.marketplaces or not scenario.enabled:
         return CollectionSummary(
@@ -72,7 +85,7 @@ async def collect_scenario(
         session.add(MarketplaceRecord(id=marketplace.value))
         session.flush()
 
-    observations = candidates = queued = pages = 0
+    observations = candidates = queued = pages = detail_reads = 0
     cursor = None
     seen_cursors: set[str] = set()
     seen_offers: set[tuple[str, str, str]] = set()
@@ -161,6 +174,7 @@ async def collect_scenario(
                 region=item.region,
                 observed_at=now,
             )
+            verification = None
             for method in sorted(scenario.anomaly.methods):
                 decision = analyze_price(
                     method=method,
@@ -177,11 +191,17 @@ async def collect_scenario(
                     f"offer:{existing.id}:method:{method}:minor:{item.price_minor}"
                 )
                 prior = session.scalar(
-                    select(NotificationOutboxRecord).where(
-                        NotificationOutboxRecord.idempotency_key == idempotency_key
-                    )
+                    select(AnomalyRecord)
+                    .join(NotificationOutboxRecord)
+                    .where(NotificationOutboxRecord.idempotency_key == idempotency_key)
+                    .limit(1)
                 )
-                if prior is not None:
+                if prior is not None and (
+                    read_detail is None
+                    or prior.verification_status == VerificationStatus.CONFIRMED
+                    or prior.evidence.get("region") != item.region
+                    or prior.evidence.get("condition") != item.price_condition
+                ):
                     continue
                 channels = tuple(
                     channel
@@ -190,18 +210,60 @@ async def collect_scenario(
                 )
                 if not channels:
                     continue
+                if verification is None:
+                    detail = None
+                    if read_detail is not None and detail_reads < max_details:
+                        detail_reads += 1
+                        try:
+                            detail = await read_detail(item)
+                        except AdapterError as error:
+                            if error.status in (
+                                AdapterStatus.ACCESS_RESTRICTED,
+                                AdapterStatus.CAPTCHA,
+                                AdapterStatus.LIMIT_REACHED,
+                            ):
+                                return CollectionSummary(
+                                    error.status,
+                                    observations,
+                                    candidates,
+                                    queued,
+                                    pages,
+                                    "detail collection stopped",
+                                )
+                    verification, detail = _check_detail(marketplace, item, now, detail)
+                if (
+                    prior is not None
+                    and verification.status != VerificationStatus.CONFIRMED
+                ):
+                    continue
+                evidence = {
+                    "reference_minor": str(decision.reference_minor),
+                    "sample_count": decision.sample_count,
+                    "source": "public_listing",
+                    "region": item.region,
+                    "condition": item.price_condition,
+                    "verification_reasons": list(verification.reasons),
+                }
+                if detail is not None:
+                    evidence["detail"] = {
+                        "source": "public_detail",
+                        "observed_at": detail.observed_at.astimezone(
+                            timezone.utc
+                        ).isoformat(),
+                        "price_minor": detail.price_minor,
+                    }
+                if prior is not None:
+                    prior.observation_id = obs.id
+                    prior.deviation_percent = str(decision.deviation_percent)
+                    prior.verification_status = verification.status
+                    prior.evidence = evidence
+                    continue
                 anomaly = AnomalyRecord(
                     observation_id=obs.id,
                     method=method,
                     deviation_percent=str(decision.deviation_percent),
-                    verification_status="unverified",
-                    evidence={
-                        "reference_minor": str(decision.reference_minor),
-                        "sample_count": decision.sample_count,
-                        "source": "public_listing",
-                        "region": item.region,
-                        "condition": item.price_condition,
-                    },
+                    verification_status=verification.status,
+                    evidence=evidence,
                 )
                 session.add(anomaly)
                 session.flush()
@@ -237,3 +299,33 @@ async def collect_scenario(
         pages,
         "max_pages reached",
     )
+
+
+def _check_detail(
+    marketplace: Marketplace,
+    item: PublicListing,
+    now: datetime,
+    detail: NormalizedOffer | None,
+) -> tuple[VerificationResult, NormalizedOffer | None]:
+    if detail is not None and (
+        detail.provenance.get("source") != "public_detail"
+        or detail.observed_at.tzinfo is None
+        or not now <= detail.observed_at <= now + timedelta(minutes=5)
+    ):
+        detail = None
+    listing = NormalizedOffer(
+        marketplace=marketplace,
+        source_id=item.source_id,
+        url=item.url,
+        title=item.title,
+        price_minor=item.price_minor,
+        currency=item.currency,
+        seller_key=item.seller_key,
+        variant_key=item.variant_key,
+        region=item.region,
+        price_condition=item.price_condition,
+        observed_at=now,
+        parse_status=ParseStatus.OK,
+        provenance={},
+    )
+    return verify_offer(listing, detail), detail

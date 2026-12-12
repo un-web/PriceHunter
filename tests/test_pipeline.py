@@ -9,6 +9,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import func, select
 
+from app.collector.normalize import NormalizedOffer, ParseStatus
 from app.collector.pipeline import collect_scenario
 from app.database import create_local_engine, session_factory
 from app.database.models import (
@@ -17,8 +18,14 @@ from app.database.models import (
     ObservationRecord,
     PriceHistoryRecord,
 )
-from app.marketplaces import AdapterStatus, FakeMarketplaceAdapter, PublicListing
-from app.scenarios import Scenario
+from app.marketplaces import (
+    AdapterError,
+    AdapterStatus,
+    FakeMarketplaceAdapter,
+    PublicListing,
+)
+from app.notifications.dispatch import dispatch_confirmed
+from app.scenarios import Marketplace, Scenario
 from app.settings import AppSettings
 
 
@@ -170,3 +177,73 @@ def test_pagination_is_bounded(factory) -> None:
         )
     assert result.pages == 1
     assert result.observations == 2
+
+
+@pytest.mark.parametrize(
+    ("origin", "price", "age_seconds", "expected"),
+    [
+        ("public_detail", 400000, 1, "confirmed"),
+        ("public_listing", 400000, 1, "unverified"),
+        ("public_detail", 400001, 1, "unverified"),
+        ("public_detail", 400000, -1, "unverified"),
+    ],
+)
+def test_candidate_confirmation_controls_dispatch(
+    factory, origin, price, age_seconds, expected
+):
+    now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    adapter = FakeMarketplaceAdapter(listings=(listing(400000),))
+
+    async def read_detail(item):
+        return NormalizedOffer(
+            marketplace=Marketplace.OZON,
+            source_id=item.source_id,
+            url=item.url,
+            title=item.title,
+            price_minor=price,
+            currency=item.currency,
+            seller_key=item.seller_key,
+            variant_key=item.variant_key,
+            region=item.region,
+            price_condition=item.price_condition,
+            observed_at=now + timedelta(seconds=age_seconds),
+            parse_status=ParseStatus.OK,
+            provenance={"source": origin},
+        )
+
+    collect(factory, scenario(), adapter, now - timedelta(hours=1))
+    with factory.begin() as session:
+        summary = asyncio.run(
+            collect_scenario(
+                session, scenario(), adapter, now=now, read_detail=read_detail
+            )
+        )
+    assert summary.queued == 0
+    assert count(factory, NotificationOutboxRecord) == 2
+    with factory() as session:
+        anomaly = session.scalar(select(AnomalyRecord))
+        assert anomaly.verification_status == expected
+        if expected == "confirmed":
+            assert anomaly.evidence["detail"]["price_minor"] == 400000
+    dispatch = asyncio.run(dispatch_confirmed(factory, now=now))
+    assert dispatch.eligible == (2 if expected == "confirmed" else 0)
+
+
+def test_detail_access_block_stops_collection(factory):
+    adapter = FakeMarketplaceAdapter(listings=(listing(400000),))
+
+    async def blocked(item):
+        raise AdapterError(AdapterStatus.CAPTCHA, "fixture challenge")
+
+    with factory.begin() as session:
+        result = asyncio.run(
+            collect_scenario(
+                session,
+                scenario(),
+                adapter,
+                now=datetime(2026, 12, 12, tzinfo=timezone.utc),
+                read_detail=blocked,
+            )
+        )
+    assert result.status == AdapterStatus.CAPTCHA
+    assert result.queued == 0

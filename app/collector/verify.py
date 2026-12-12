@@ -43,6 +43,20 @@ def verify_offer(
     reasons = tuple(reason for ok, reason in checks if not ok)
     if reasons:
         return VerificationResult(VerificationStatus.REJECTED, reasons)
+    if not all(
+        value and value.strip()
+        for value in (
+            listing.source_id,
+            listing.seller_key,
+            listing.variant_key,
+            listing.region,
+            listing.price_condition,
+            listing.currency,
+        )
+    ):
+        return VerificationResult(
+            VerificationStatus.UNVERIFIED, ("identity_or_conditions_incomplete",)
+        )
     if (
         listing.parse_status != ParseStatus.OK
         or detail.parse_status != ParseStatus.OK
