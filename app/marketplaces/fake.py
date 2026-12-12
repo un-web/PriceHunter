@@ -56,20 +56,32 @@ class FakeMarketplaceAdapter:
         if offset < 0:
             return CatalogPage(status=AdapterStatus.PARSE_ERROR, reason="cursor")
 
-        matched = tuple(
-            item
-            for item in self.listings
-            if (item.price_minor is None or (
+        def eligible(item: PublicListing) -> bool:
+            if any(
+                word.casefold() in item.title.casefold()
+                for word in filters.exclude_words
+            ):
+                return False
+            if item.price_minor is None:
+                return True
+            return (
                 (filters.price_min_minor is None or item.price_minor >= filters.price_min_minor)
                 and (filters.price_max_minor is None or item.price_minor <= filters.price_max_minor)
-            ))
-            and not any(word.casefold() in item.title.casefold() for word in filters.exclude_words)
-        )[: search.max_items]
+            )
+
+        matched = tuple(item for item in self.listings if eligible(item))[
+            : search.max_items
+        ]
         if search.sort == "price_ascending":
-            matched = tuple(sorted(matched, key=lambda x: (
-                x.price_minor is None,
-                x.price_minor if x.price_minor is not None else 0,
-            )))
+            matched = tuple(
+                sorted(
+                    matched,
+                    key=lambda item: (
+                        item.price_minor is None,
+                        item.price_minor if item.price_minor is not None else 0,
+                    ),
+                )
+            )
         page = matched[offset : offset + self.page_size]
         if not page:
             return CatalogPage(status=AdapterStatus.EMPTY)
@@ -83,7 +95,10 @@ class FakeMarketplaceAdapter:
     async def verify_public_detail(
         self, listing: PublicListing
     ) -> PublicListing | None:
-        return next((item for item in self.listings if item.source_id == listing.source_id), None)
+        return next(
+            (item for item in self.listings if item.source_id == listing.source_id),
+            None,
+        )
 
     async def close(self) -> None:
         self.closed = True
