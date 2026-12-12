@@ -83,7 +83,9 @@ def test_success_durable_schedule_and_no_duplicate_alerts(store) -> None:
     now = datetime(2026, 12, 12, tzinfo=timezone.utc)
     with store.begin() as session:
         s = scenario()
-        session.add(ScenarioRecord(name=s.name, enabled=True, config=s.model_dump(mode="json")))
+        session.add(
+            ScenarioRecord(name=s.name, enabled=True, config=s.model_dump(mode="json"))
+        )
     first = run(store, fake(), now)
     assert (first.registered, first.completed, first.queued) == (1, 1, 2)
     assert count(store, NotificationOutboxRecord) == 2
@@ -101,7 +103,9 @@ def test_access_block_pauses_without_notification(store) -> None:
     now = datetime(2026, 12, 12, tzinfo=timezone.utc)
     with store.begin() as session:
         s = scenario()
-        session.add(ScenarioRecord(name=s.name, enabled=True, config=s.model_dump(mode="json")))
+        session.add(
+            ScenarioRecord(name=s.name, enabled=True, config=s.model_dump(mode="json"))
+        )
     result = run(store, fake(AdapterStatus.CAPTCHA), now)
     assert (result.paused, result.queued) == (1, 0)
     with store() as session:
@@ -113,7 +117,9 @@ def test_access_block_pauses_without_notification(store) -> None:
 def test_disabled_and_unsupported_are_not_scheduled(store) -> None:
     with store.begin() as session:
         s = scenario(enabled=False)
-        session.add(ScenarioRecord(name=s.name, enabled=False, config=s.model_dump(mode="json")))
+        session.add(
+            ScenarioRecord(name=s.name, enabled=False, config=s.model_dump(mode="json"))
+        )
     now = datetime(2026, 12, 12, tzinfo=timezone.utc)
     assert run(store, fake(), now).claimed == 0
     assert count(store, JobRecord) == 0
@@ -126,7 +132,9 @@ def test_recover_expired_lease(store) -> None:
     now = datetime(2026, 12, 12, tzinfo=timezone.utc)
     with store.begin() as session:
         s = scenario()
-        row = ScenarioRecord(name=s.name, enabled=True, config=s.model_dump(mode="json"))
+        row = ScenarioRecord(
+            name=s.name, enabled=True, config=s.model_dump(mode="json")
+        )
         session.add(row)
         session.flush()
         from app.database.models import MarketplaceRecord
