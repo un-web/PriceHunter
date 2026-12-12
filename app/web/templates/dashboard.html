@@ -26,11 +26,12 @@
 </header>
 <section>
   <h2>Сценарии ({{ scenarios|length }})</h2>
+  <p><a href="/scenarios/new">+ Создать сценарий</a></p>
   <table><thead><tr><th>ID</th><th>Название</th><th>Активность</th></tr></thead>
   <tbody>
   {% for item in scenarios %}
     <tr><td>{{ item.id }}</td><td>{{ item.name }}</td>
-        <td>{{ "Да" if item.enabled else "Нет" }}</td></tr>
+        <td>{{ "Да" if item.enabled else "Нет" }} · <a href="/scenarios/{{ item.id }}/edit">Изменить</a></td></tr>
   {% else %}
     <tr><td colspan="3">Сценариев пока нет</td></tr>
   {% endfor %}

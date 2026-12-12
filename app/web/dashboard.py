@@ -14,6 +14,7 @@ from app.database.models import (
     PriceHistoryRecord,
     ScenarioRecord,
 )
+from app.web.editor import register_editor
 
 TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
@@ -124,4 +125,5 @@ def create_dashboard(factory: sessionmaker[Session]) -> FastAPI:
                 for row in records
             ]
 
+    register_editor(app, factory)
     return app
