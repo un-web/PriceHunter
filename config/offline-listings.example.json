@@ -1,0 +1,12 @@
+[
+  {
+    "marketplace": "ozon",
+    "source_id": "DEMO-SSD-2TB",
+    "url": "https://example.test/fake-ssd-2tb",
+    "title": "Демонстрационный SSD NVMe 2 ТБ",
+    "price_minor": 399900,
+    "currency": "RUB",
+    "seller_key": "test-seller",
+    "variant_key": "2TB"
+  }
+]

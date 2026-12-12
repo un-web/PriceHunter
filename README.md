@@ -60,3 +60,7 @@ profiles, or databases.
 ## Local read-only dashboard
 
 After installation, run `price-hunter-dashboard` (optional: `--port 8000` or `--env-file .env`). The process applies local SQLite migrations and serves only `http://127.0.0.1:8000`. It displays stored scenarios, jobs, anomaly records and basic read-only API endpoints. **Live marketplace monitoring is not enabled.** Never expose the dashboard publicly without adding authentication and access controls.
+
+## Offline fixture worker
+
+After creating a scenario in the local dashboard, run `price-hunter-worker --once --fixtures config/offline-listings.example.json` to execute one bounded batch against **synthetic local fixtures only**. Scenarios whose marketplace is not supplied in that JSON file are not scheduled. The worker stores public-listing observations, anomalies labeled **unverified**, and pending Telegram/Email outbox entries in SQLite. It **never** contacts a marketplace or sends notifications. Repeat runs respect configured schedules. This command is not a continuous background service.
