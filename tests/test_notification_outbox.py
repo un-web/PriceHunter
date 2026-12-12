@@ -116,7 +116,9 @@ def test_recover_inflight(store) -> None:
     now = datetime.now(timezone.utc)
     with factory.begin() as session:
         enqueue(
-            session, anomaly_id=anomaly_id, channel="email",
+            session,
+            anomaly_id=anomaly_id,
+            channel="email",
             idempotency_key="second-price",
         )
     with factory.begin() as session:
