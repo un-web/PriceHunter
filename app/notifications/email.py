@@ -33,14 +33,10 @@ class SmtpConnection(Protocol):
 
 
 class SmtpFactory(Protocol):
-    def __call__(
-        self, host: str, port: int, timeout: float
-    ) -> SmtpConnection: ...
+    def __call__(self, host: str, port: int, timeout: float) -> SmtpConnection: ...
 
 
-def default_smtp_factory(
-    host: str, port: int, timeout: float
-) -> SmtpConnection:
+def default_smtp_factory(host: str, port: int, timeout: float) -> SmtpConnection:
     return smtplib.SMTP(host=host, port=port, timeout=timeout)
 
 
@@ -94,9 +90,7 @@ class EmailTransport:
                 except Exception:
                     pass
 
-    async def send(
-        self, *, subject: str, text: str
-    ) -> None:
+    async def send(self, *, subject: str, text: str) -> None:
         """Send a plain and HTML multipart notification after STARTTLS."""
         if not self.host or not 1 <= self.port <= 65535:
             raise EmailDeliveryError("CONFIG_MISSING", False)
