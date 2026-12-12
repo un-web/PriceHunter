@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -10,7 +11,8 @@ from alembic import command
 from alembic.config import Config
 
 from app.database import create_local_engine, session_factory
-from app.marketplaces import FakeMarketplaceAdapter, PublicListing
+from app.marketplaces import FakeMarketplaceAdapter, MarketplaceAdapter, PublicListing
+from app.marketplaces.ozon_fixture import OzonFixtureAdapter
 from app.scenarios import Marketplace
 from app.settings import SettingsError, load_settings
 from app.worker.runner import run_once
@@ -48,15 +50,26 @@ def _fixtures(path: Path) -> dict[str, FakeMarketplaceAdapter]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Price Hunter offline fixture worker")
     parser.add_argument("--once", action="store_true", required=True)
-    parser.add_argument("--fixtures", type=Path, required=True)
+    fixture_input = parser.add_mutually_exclusive_group(required=True)
+    fixture_input.add_argument("--fixtures", type=Path)
+    fixture_input.add_argument("--ozon-fixtures", type=Path)
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--max-jobs", type=int, default=20)
     args = parser.parse_args()
-    if not args.fixtures.is_file():
-        parser.error("--fixtures must be an existing local JSON file")
+    fixture_path = args.ozon_fixtures or args.fixtures
+    if not fixture_path.is_file():
+        parser.error("fixtures must be an existing local JSON file")
     try:
         settings = load_settings(env_file=args.env_file)
-        adapters = _fixtures(args.fixtures)
+        adapters: Mapping[str, MarketplaceAdapter]
+        if args.ozon_fixtures is not None:
+            adapters = {
+                Marketplace.OZON.value: OzonFixtureAdapter.from_json(
+                    fixture_path.read_text(encoding="utf-8")
+                )
+            }
+        else:
+            adapters = _fixtures(fixture_path)
         if not adapters:
             parser.error("fixture list must contain at least one marketplace")
         engine = create_local_engine(settings)
@@ -72,7 +85,7 @@ def main() -> None:
             )
         )
         print(json.dumps(result.__dict__, ensure_ascii=False))
-    except (SettingsError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+    except (SettingsError, ValueError, KeyError, TypeError, OSError):
         parser.error("invalid configuration or fixture data")
     finally:
         if "engine" in locals():

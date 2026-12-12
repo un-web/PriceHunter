@@ -4,6 +4,7 @@ This worker is intentionally offline-only. Real marketplace adapters are
 rejected until documented permission and a separate explicit opt-in exist.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -12,7 +13,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.collector.pipeline import CollectionSummary, collect_scenario
 from app.database.models import JobRecord, MarketplaceRecord, ScenarioRecord
-from app.marketplaces import AdapterStatus, FakeMarketplaceAdapter
+from app.marketplaces import AdapterStatus, FakeMarketplaceAdapter, MarketplaceAdapter
+from app.marketplaces.ozon_fixture import OzonFixtureAdapter
 from app.scenarios import Scenario
 from app.scheduler import (
     claim_due,
@@ -38,21 +40,21 @@ class WorkerResult:
     queued: int
 
 
-def _validate_adapters(adapters: dict[str, FakeMarketplaceAdapter]) -> None:
+def _validate_adapters(adapters: Mapping[str, MarketplaceAdapter]) -> None:
     for key, adapter in adapters.items():
-        if type(adapter) is not FakeMarketplaceAdapter:
-            raise ValueError("the local worker only supports the offline fake adapter")
+        if type(adapter) not in (FakeMarketplaceAdapter, OzonFixtureAdapter):
+            raise ValueError("the local worker only supports offline fixture adapters")
         if key != adapter.capabilities.marketplace.value:
             raise ValueError("adapter key must match its marketplace")
 
 
 def sync_jobs(
     session: Session,
-    adapters: dict[str, FakeMarketplaceAdapter],
+    adapters: Mapping[str, MarketplaceAdapter],
     *,
     now: datetime,
 ) -> int:
-    """Register enabled scenario/marketplace pairs with an available fake adapter."""
+    """Register enabled scenario/marketplace pairs with an available fixture adapter."""
     _validate_adapters(adapters)
     if now.tzinfo is None:
         raise ValueError("now must be timezone aware")
@@ -88,7 +90,7 @@ def sync_jobs(
 
 async def run_once(
     factory: sessionmaker[Session],
-    adapters: dict[str, FakeMarketplaceAdapter],
+    adapters: Mapping[str, MarketplaceAdapter],
     *,
     now: datetime,
     max_jobs: int = 20,
