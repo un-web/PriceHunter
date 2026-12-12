@@ -139,7 +139,11 @@ async def run_once(
 
         with factory.begin() as session:
             job = session.get(JobRecord, job_id)
-            if scenario is None or not scenario.enabled or not scenario.schedule.enabled:
+            if (
+                scenario is None
+                or not scenario.enabled
+                or not scenario.schedule.enabled
+            ):
                 fail_job(session, job, now=now, retryable=False)
                 paused += 1
             elif failed or result is None:
@@ -150,7 +154,10 @@ async def run_once(
                     retried += 1
             elif result.status in (AdapterStatus.OK, AdapterStatus.LIMIT_REACHED):
                 complete_job(
-                    session, job, now=now, interval_minutes=scenario.schedule.interval_minutes
+                    session,
+                    job,
+                    now=now,
+                    interval_minutes=scenario.schedule.interval_minutes,
                 )
                 completed += 1
             else:
