@@ -3,16 +3,21 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Documentation bootstrap checks
-        run: |
-          test -s AGENTS.md
-          test -s docs/REQUIREMENTS.md
-          test -s docs/ARCHITECTURE.md
-          test -s docs/SECURITY.md
-          test -s ROADMAP.md
-          echo "Documentation handoff verified; Python lint/tests added in PH-001."
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and development dependencies
+        run: python -m pip install ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Check formatting
+        run: ruff format --check .
+      - name: Run tests
+        run: pytest

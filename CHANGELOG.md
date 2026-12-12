@@ -2,4 +2,4 @@
 
 ## Unreleased
 - Project specification, architecture, Codex instructions and roadmap.
-- No application runtime yet.
+- Python 3.12+ application bootstrap with a CLI, Ruff, pytest, and pull request CI.
