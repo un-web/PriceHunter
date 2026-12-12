@@ -8,7 +8,6 @@ from app.marketplaces import (
     AdapterStatus,
     CatalogPage,
     FakeMarketplaceAdapter,
-    MarketplaceAdapter,
     PublicListing,
 )
 from app.scenarios import PriceFilters, SearchSpec
@@ -28,7 +27,7 @@ def test_protocol_and_pagination() -> None:
     fake = FakeMarketplaceAdapter(
         listings=(listing("a", 900), listing("b", 100), listing("c", 500)),
     )
-    assert isinstance(fake, MarketplaceAdapter) or hasattr(fake, "browse")
+    assert hasattr(fake, "browse") and hasattr(fake, "capabilities")
     search = SearchSpec(mode="query", value="SSD", sort="price_ascending")
     filters = PriceFilters()
     first = asyncio.run(fake.browse(search=search, filters=filters))
