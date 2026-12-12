@@ -25,10 +25,7 @@ def _scenarios(session: Session) -> list[dict]:
     records = session.scalars(
         select(ScenarioRecord).order_by(ScenarioRecord.id.desc()).limit(100)
     )
-    return [
-        {"id": row.id, "name": row.name, "enabled": row.enabled}
-        for row in records
-    ]
+    return [{"id": row.id, "name": row.name, "enabled": row.enabled} for row in records]
 
 
 def _jobs(session: Session) -> list[dict]:
