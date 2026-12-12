@@ -94,7 +94,7 @@ async def collect_scenario(
                 continue
             if any(word.casefold() in item.title.casefold() for word in scenario.filters.exclude_words):
                 continue
-            if item.region is not None and scenario.region is not None and item.region != scenario.region:
+            if scenario.region is not None and item.region != scenario.region:
                 continue
             existing = session.scalar(
                 select(OfferRecord).where(
