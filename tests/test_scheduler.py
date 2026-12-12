@@ -9,7 +9,7 @@ from alembic.config import Config
 from sqlalchemy import select
 
 from app.database import create_local_engine, session_factory
-from app.database.models import MarketplaceRecord, RunRecord, ScenarioRecord
+from app.database.models import JobRecord, MarketplaceRecord, RunRecord, ScenarioRecord
 from app.scheduler import (
     claim_due,
     complete_job,
@@ -96,8 +96,9 @@ def test_failure_pauses_and_resume(store) -> None:
         fail_job(session, job, now=now, retryable=False)
     with factory.begin() as session:
         assert not claim_due(session, now=now + timedelta(hours=5))
-        pause_job(session, job)
-        resume_job(session, job, due_at=now)
+        attached = session.get(JobRecord, job.id)
+        pause_job(session, attached)
+        resume_job(session, attached, due_at=now)
         assert len(claim_due(session, now=now)) == 1
 
 
