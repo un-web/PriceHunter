@@ -66,11 +66,11 @@ def listing(price: int | None, region: str = "Москва") -> PublicListing:
     )
 
 
-def collect(factory, settings: Scenario, adapter: FakeMarketplaceAdapter, now: datetime):
+def collect(
+    factory, settings: Scenario, adapter: FakeMarketplaceAdapter, now: datetime
+):
     with factory.begin() as session:
-        return asyncio.run(
-            collect_scenario(session, settings, adapter, now=now)
-        )
+        return asyncio.run(collect_scenario(session, settings, adapter, now=now))
 
 
 def count(factory, model) -> int:
@@ -147,9 +147,12 @@ def test_pagination_is_bounded(factory) -> None:
     adapter = FakeMarketplaceAdapter(
         listings=tuple(
             PublicListing(
-                source_id=f"ssd-{i}", title=f"SSD {i}",
-                url=f"https://example.test/{i}", currency="RUB",
-                price_minor=400000, region="Москва",
+                source_id=f"ssd-{i}",
+                title=f"SSD {i}",
+                url=f"https://example.test/{i}",
+                currency="RUB",
+                price_minor=400000,
+                region="Москва",
             )
             for i in range(6)
         ),
