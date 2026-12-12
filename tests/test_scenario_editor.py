@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 from alembic import command
@@ -60,7 +61,8 @@ def test_create_edit_and_html_escape(local) -> None:
     client, factory = local
     response = client.post(
         "/scenarios/new",
-        data=fields(token(client, "/scenarios/new")),
+        content=urlencode(fields(token(client, "/scenarios/new"))),
+        headers={"content-type": "application/x-www-form-urlencoded"},
         follow_redirects=False,
     )
     assert response.status_code == 303
@@ -81,7 +83,12 @@ def test_create_edit_and_html_escape(local) -> None:
         for key, value in fields(edit_token)
         if key != "target_price" and not (key == "marketplaces" and value == "wildberries")
     ]
-    edited = client.post(edit_url, data=changed, follow_redirects=False)
+    edited = client.post(
+        edit_url,
+        content=urlencode(changed),
+        headers={"content-type": "application/x-www-form-urlencoded"},
+        follow_redirects=False,
+    )
     assert edited.status_code == 303
     with factory() as session:
         record = session.get(ScenarioRecord, scenario_id)
@@ -96,7 +103,11 @@ def test_invalid_form_not_saved(local) -> None:
         (key, ("-1" if key == "target_price" else value))
         for key, value in fields(token(client, "/scenarios/new"))
     ]
-    result = client.post("/scenarios/new", data=invalid)
+    result = client.post(
+        "/scenarios/new",
+        content=urlencode(invalid),
+        headers={"content-type": "application/x-www-form-urlencoded"},
+    )
     assert result.status_code == 422
     assert "Проверьте поля" in result.text
     with factory() as session:
