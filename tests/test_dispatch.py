@@ -124,9 +124,7 @@ def states(factory):
 def test_preview_does_not_send_or_claim(store) -> None:
     factory, now = store
     telegram = FakeTelegram()
-    summary = asyncio.run(
-        dispatch_confirmed(factory, now=now, telegram=telegram)
-    )
+    summary = asyncio.run(dispatch_confirmed(factory, now=now, telegram=telegram))
     assert summary.dry_run
     assert summary.eligible == 1
     assert summary.claimed == 0
@@ -152,7 +150,10 @@ def test_confirmed_only_success_and_permanent_failure(store) -> None:
     assert "подтверждённая" in telegram.messages[0]
     assert len(email.messages) == 1
     assert sorted(status for _, status, _ in states(factory)) == [
-        "failed", "pending", "pending", "sent"
+        "failed",
+        "pending",
+        "pending",
+        "sent",
     ]
 
 
