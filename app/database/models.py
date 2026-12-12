@@ -63,7 +63,9 @@ class ScenarioMarketplaceRecord(Base):
 class JobRecord(Base):
     __tablename__ = "jobs"
     __table_args__ = (
-        Index("uq_job_scenario_marketplace", "scenario_id", "marketplace_id", unique=True),
+        Index(
+            "uq_job_scenario_marketplace", "scenario_id", "marketplace_id", unique=True
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
