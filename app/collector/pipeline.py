@@ -54,13 +54,20 @@ async def collect_scenario(
         raise ValueError("max_pages must be between 1 and 50")
     marketplace = adapter.capabilities.marketplace
     if marketplace not in scenario.marketplaces or not scenario.enabled:
-        return CollectionSummary(AdapterStatus.UNSUPPORTED, reason="scenario disabled or marketplace mismatch")
+        return CollectionSummary(
+            AdapterStatus.UNSUPPORTED,
+            reason="scenario disabled or marketplace mismatch",
+        )
     if (scenario.search.mode.value == "query" and not adapter.capabilities.search) or (
         scenario.search.mode.value == "category" and not adapter.capabilities.category
     ):
-        return CollectionSummary(AdapterStatus.UNSUPPORTED, reason="search capability unsupported")
+        return CollectionSummary(
+            AdapterStatus.UNSUPPORTED, reason="search capability unsupported"
+        )
     if scenario.search.sort not in adapter.capabilities.sorting:
-        return CollectionSummary(AdapterStatus.UNSUPPORTED, reason="sorting unsupported")
+        return CollectionSummary(
+            AdapterStatus.UNSUPPORTED, reason="sorting unsupported"
+        )
     if session.get(MarketplaceRecord, marketplace.value) is None:
         session.add(MarketplaceRecord(id=marketplace.value))
         session.flush()
@@ -90,9 +97,15 @@ async def collect_scenario(
             seen_offers.add(key)
             if item.price_minor is not None and item.price_minor < 0:
                 continue
-            if item.price_minor is not None and item.currency != scenario.filters.currency:
+            if (
+                item.price_minor is not None
+                and item.currency != scenario.filters.currency
+            ):
                 continue
-            if any(word.casefold() in item.title.casefold() for word in scenario.filters.exclude_words):
+            if any(
+                word.casefold() in item.title.casefold()
+                for word in scenario.filters.exclude_words
+            ):
                 continue
             if scenario.region is not None and item.region != scenario.region:
                 continue
@@ -160,7 +173,9 @@ async def collect_scenario(
                     continue
                 # One alert per offer, method and displayed price. In particular,
                 # repeated scheduled checks must not spam the same price.
-                idempotency_key = f"offer:{existing.id}:method:{method}:minor:{item.price_minor}"
+                idempotency_key = (
+                    f"offer:{existing.id}:method:{method}:minor:{item.price_minor}"
+                )
                 prior = session.scalar(
                     select(NotificationOutboxRecord).where(
                         NotificationOutboxRecord.idempotency_key == idempotency_key
