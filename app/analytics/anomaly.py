@@ -107,7 +107,9 @@ def analyze_price(
 
     if method == "category_statistics":
         # Conservative dispersion check for genuinely comparable SKU groups.
-        deviations = [abs(Decimal(value) - reference) for value in reference_samples_minor]
+        deviations = [
+            abs(Decimal(value) - reference) for value in reference_samples_minor
+        ]
         mad = _median(deviations)
         is_outlier = Decimal(current_minor) < reference - 3 * mad
     else:
@@ -115,11 +117,7 @@ def analyze_price(
 
     candidate = deviation >= Decimal(threshold_percent) and is_outlier
     return AnomalyDecision(
-        status=(
-            AnomalyStatus.CANDIDATE
-            if candidate
-            else AnomalyStatus.NOT_ANOMALOUS
-        ),
+        status=(AnomalyStatus.CANDIDATE if candidate else AnomalyStatus.NOT_ANOMALOUS),
         method=method,
         current_minor=current_minor,
         reference_minor=reference,
