@@ -37,15 +37,34 @@ def upgrade() -> None:
     op.create_table(
         "scenario_marketplaces",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("scenario_id", sa.Integer(), sa.ForeignKey("scenarios.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("marketplace_id", sa.String(32), sa.ForeignKey("marketplaces.id"), nullable=False),
-        sa.UniqueConstraint("scenario_id", "marketplace_id", name="uq_scenario_marketplace"),
+        sa.Column(
+            "scenario_id",
+            sa.Integer(),
+            sa.ForeignKey("scenarios.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "marketplace_id",
+            sa.String(32),
+            sa.ForeignKey("marketplaces.id"),
+            nullable=False,
+        ),
+        sa.UniqueConstraint(
+            "scenario_id", "marketplace_id", name="uq_scenario_marketplace"
+        ),
     )
     op.create_table(
         "jobs",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("scenario_id", sa.Integer(), sa.ForeignKey("scenarios.id"), nullable=False),
-        sa.Column("marketplace_id", sa.String(32), sa.ForeignKey("marketplaces.id"), nullable=False),
+        sa.Column(
+            "scenario_id", sa.Integer(), sa.ForeignKey("scenarios.id"), nullable=False
+        ),
+        sa.Column(
+            "marketplace_id",
+            sa.String(32),
+            sa.ForeignKey("marketplaces.id"),
+            nullable=False,
+        ),
         sa.Column("status", sa.String(32), nullable=False),
         sa.Column("due_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("attempts", sa.Integer(), nullable=False),
@@ -62,13 +81,21 @@ def upgrade() -> None:
         "offers",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("product_id", sa.Integer(), sa.ForeignKey("products.id")),
-        sa.Column("marketplace_id", sa.String(32), sa.ForeignKey("marketplaces.id"), nullable=False),
+        sa.Column(
+            "marketplace_id",
+            sa.String(32),
+            sa.ForeignKey("marketplaces.id"),
+            nullable=False,
+        ),
         sa.Column("source_id", sa.String(250), nullable=False),
         sa.Column("seller_key", sa.String(250), nullable=False),
         sa.Column("variant_key", sa.String(250), nullable=False),
         sa.Column("url", sa.Text(), nullable=False),
         sa.UniqueConstraint(
-            "marketplace_id", "source_id", "seller_key", "variant_key",
+            "marketplace_id",
+            "source_id",
+            "seller_key",
+            "variant_key",
             name="uq_offer_source_variant",
         ),
     )
@@ -86,7 +113,12 @@ def upgrade() -> None:
     op.create_table(
         "price_history",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("observation_id", sa.Integer(), sa.ForeignKey("observations.id"), nullable=False),
+        sa.Column(
+            "observation_id",
+            sa.Integer(),
+            sa.ForeignKey("observations.id"),
+            nullable=False,
+        ),
         sa.Column("offer_id", sa.Integer(), sa.ForeignKey("offers.id"), nullable=False),
         sa.Column("price_minor", sa.Integer(), nullable=False),
         sa.Column("shipping_minor", sa.Integer()),
@@ -98,7 +130,12 @@ def upgrade() -> None:
     op.create_table(
         "anomalies",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("observation_id", sa.Integer(), sa.ForeignKey("observations.id"), nullable=False),
+        sa.Column(
+            "observation_id",
+            sa.Integer(),
+            sa.ForeignKey("observations.id"),
+            nullable=False,
+        ),
         sa.Column("method", sa.String(64), nullable=False),
         sa.Column("deviation_percent", sa.String(32), nullable=False),
         sa.Column("evidence", sa.JSON(), nullable=False),
@@ -107,7 +144,9 @@ def upgrade() -> None:
     op.create_table(
         "notification_outbox",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("anomaly_id", sa.Integer(), sa.ForeignKey("anomalies.id"), nullable=False),
+        sa.Column(
+            "anomaly_id", sa.Integer(), sa.ForeignKey("anomalies.id"), nullable=False
+        ),
         sa.Column("channel", sa.String(32), nullable=False),
         sa.Column("idempotency_key", sa.String(250), nullable=False),
         sa.Column("status", sa.String(32), nullable=False),
