@@ -17,7 +17,9 @@ from app.settings import SettingsError, load_settings
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Price Hunter confirmed alert delivery")
+    parser = argparse.ArgumentParser(
+        description="Price Hunter confirmed alert delivery"
+    )
     parser.add_argument("--send-confirmed", action="store_true")
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--limit", type=int, default=20)
