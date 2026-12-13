@@ -88,7 +88,6 @@ def register_browser_controls(
     app.state.browser_manager = session_manager
     app.state.browser_csrf = token
     app.state.demo_summary = None
-    app.add_event_handler("shutdown", session_manager.close)
 
     @app.get("/api/browser")
     def browser_status(request: Request) -> dict:
