@@ -6,7 +6,16 @@ import pytest
 from pydantic import SecretStr
 
 from app.database import create_local_engine, session_factory
-from app.database.models import Base, JobRecord, MarketplaceRecord, ScenarioRecord
+from app.database.models import (
+    AnomalyRecord,
+    Base,
+    JobRecord,
+    MarketplaceRecord,
+    ObservationRecord,
+    OfferRecord,
+    PriceHistoryRecord,
+    ScenarioRecord,
+)
 from app.notifications.telegram import TelegramDeliveryError, TelegramTransport
 from app.notifications.telegram_menu import respond, run_menu
 from app.scheduler import claim_due
@@ -101,3 +110,49 @@ def test_bot_accepts_only_new_commands_in_bound_private_chat(factory, monkeypatc
     assert json.loads(client.sent[0]["reply_markup"])["keyboard"]
     with factory() as session:
         assert session.get(ScenarioRecord, 1).enabled
+
+
+def test_recent_anomalies_show_catalog_price_and_verification(factory):
+    assert "нет аномалий" in respond(factory, "Аномалии")
+    with factory.begin() as session:
+        offer = OfferRecord(
+            marketplace_id="ozon", source_id="demo", url="https://example.test/offer"
+        )
+        session.add(offer)
+        session.flush()
+        for index in range(11):
+            observation = ObservationRecord(
+                offer_id=offer.id,
+                observed_at=NOW,
+                title=f"SSD {index:02d}",
+                source_url=offer.url,
+                parse_status="ok",
+            )
+            session.add(observation)
+            session.flush()
+            session.add_all(
+                [
+                    PriceHistoryRecord(
+                        observation_id=observation.id,
+                        offer_id=offer.id,
+                        price_minor=399950,
+                        currency="RUB",
+                        price_condition="public_listing",
+                        observed_at=NOW,
+                    ),
+                    AnomalyRecord(
+                        observation_id=observation.id,
+                        method="manual_threshold",
+                        deviation_percent="35",
+                        verification_status="confirmed"
+                        if index == 10
+                        else "unverified",
+                    ),
+                ]
+            )
+
+    reply = respond(factory, "/anomalies")
+    assert reply.index("SSD 10") < reply.index("SSD 01")
+    assert "SSD 00" not in reply
+    assert "3999.50 RUB · отклонение 35% · подтверждена" in reply
+    assert "не подтверждена" in reply

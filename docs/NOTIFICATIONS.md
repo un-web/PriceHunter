@@ -20,6 +20,8 @@ Telegram не используется для управления поиско�
 Run `price-hunter-dispatch --env-file .env --telegram-menu` on the local
 machine after pairing a private chat. Send `/menu` to open the keyboard
 for status, a test notification, scenarios and recent failed runs.
+«Аномалии» (or `/anomalies`) displays up to ten recent stored observations
+with anomaly price, deviation and verification status.
 
 Use `/pause 12` and `/resume 12` with the scenario number from the list.
 The pause applies to future runs. When a job is running, retry after

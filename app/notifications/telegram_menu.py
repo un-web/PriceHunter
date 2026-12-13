@@ -3,18 +3,28 @@
 import asyncio
 import json
 import re
+from decimal import Decimal
 from time import time
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import JobRecord, RunRecord, ScenarioRecord
+from app.database.models import (
+    AnomalyRecord,
+    JobRecord,
+    ObservationRecord,
+    OfferRecord,
+    PriceHistoryRecord,
+    RunRecord,
+    ScenarioRecord,
+)
 from app.notifications.telegram import TelegramDeliveryError, TelegramTransport
 
 MENU = {
     "keyboard": [
         [{"text": "Статус"}, {"text": "Тест уведомлений"}],
         [{"text": "Сценарии"}, {"text": "Последние ошибки"}],
+        [{"text": "Аномалии"}],
         [{"text": "Пауза сценария"}, {"text": "Возобновление"}],
     ],
     "resize_keyboard": True,
@@ -53,11 +63,57 @@ def _set_enabled(session: Session, scenario_id: int, enabled: bool) -> str:
     return f"Сценарий №{scenario_id} на паузе."
 
 
+def _recent_anomalies(session: Session) -> str:
+    rows = session.execute(
+        select(
+            AnomalyRecord.id,
+            AnomalyRecord.deviation_percent,
+            AnomalyRecord.verification_status,
+            ObservationRecord.title,
+            OfferRecord.marketplace_id,
+            PriceHistoryRecord.price_minor,
+            PriceHistoryRecord.currency,
+        )
+        .join(ObservationRecord, ObservationRecord.id == AnomalyRecord.observation_id)
+        .join(OfferRecord, OfferRecord.id == ObservationRecord.offer_id)
+        .outerjoin(
+            PriceHistoryRecord,
+            PriceHistoryRecord.observation_id == ObservationRecord.id,
+        )
+        .order_by(ObservationRecord.observed_at.desc(), AnomalyRecord.id.desc())
+        .limit(10)
+    )
+    labels = {
+        "confirmed": "подтверждена",
+        "unverified": "не подтверждена",
+        "rejected": "отклонена",
+    }
+    lines = []
+    for anomaly_id, deviation, status, title, market, minor, currency in rows:
+        title = " ".join((title or "").split())[:100] or "Без названия"
+        price = (
+            f"{Decimal(minor) / 100:.2f} {currency}"
+            if minor is not None
+            else "цена неизвестна"
+        )
+        lines.append(
+            f"№{anomaly_id} · {title}\n"
+            f"{market} · {price} · отклонение {deviation}% · "
+            f"{labels.get(status, 'статус неизвестен')}"
+        )
+    if not lines:
+        return "В базе пока нет аномалий."
+    return "Последние аномалии в базе\n\n" + "\n\n".join(lines)
+
+
 def respond(factory: sessionmaker[Session], command: str) -> str:
     if command in ("Статус", "/status"):
         return "Telegram подключён. Меню управления работает."
     if command in ("Тест уведомлений", "/test"):
         return "Price Hunter: тестовое уведомление."
+    if command in ("Аномалии", "/anomalies"):
+        with factory() as session:
+            return _recent_anomalies(session)
     if command in ("Последние ошибки", "/errors"):
         with factory() as session:
             rows = session.execute(
