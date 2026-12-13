@@ -4,7 +4,7 @@ Local, single-user price anomaly discovery from public marketplace catalogs.
 
 **Status:** v0.1 foundation. The CLI displays help and the installed version and validates local settings.
 
-**Targets:** Ozon, Wildberries, Yandex Market, Megamarket, AliExpress. **Modes:** search query and product category; anonymous browsing. **Capacity goal:** 50–200 configured scenarios. **Alerts:** Telegram and email. No automatic purchases.
+**Targets:** Ozon, Wildberries, Yandex Market, Megamarket, AliExpress. **Modes:** search query and product category; user-operated browser sessions where allowed. **Capacity goal:** 50–200 configured scenarios. **Alerts:** Telegram and email. No automatic purchases.
 
 Start with [AGENTS.md](AGENTS.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [roadmap](ROADMAP.md), [security](docs/SECURITY.md), and [acceptance criteria](docs/ACCEPTANCE_CRITERIA.md).
 
@@ -68,3 +68,7 @@ After creating a scenario in the local dashboard, run `price-hunter-worker --onc
 ## Notification outbox delivery
 
 The default command `price-hunter-dispatch` runs in **dry-run** mode, reports confirmed messages eligible for sending, and neither contacts external services nor changes delivery state. To explicitly send **independently confirmed** anomalies, configure Telegram or SMTP credentials locally and invoke `price-hunter-dispatch --send-confirmed`. The process sends a bounded batch once; it is **not** a background daemon. Unverified listing-only candidates are never dispatched, including those from `price-hunter-worker` with fake fixtures. Each channel records success, retryable failures and permanent failures independently in the SQLite outbox. Sending is at-least-once across crashes; a remote send followed by a crash before local acknowledgement can be repeated.
+
+## Operator-owned browser mode (requirements v1.1)
+
+The operator may open a **visible, separate Chromium profile** and sign in manually. Account passwords and cookies stay local in the dedicated browser profile; no browser session or login is controlled via Telegram. Browser startup alone does not turn on automated marketplace collection, which requires explicit per-site acceptable-use approval and adapter support. See [amended requirements](docs/REQUIREMENTS.md) and [ADR-0002](docs/decisions/0002-operator-browser-session.md).
