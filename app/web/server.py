@@ -27,7 +27,9 @@ def main() -> None:
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
     config.set_main_option("sqlalchemy.url", settings.database_url)
     command.upgrade(config, "head")
-    dashboard = create_dashboard(\n        session_factory(engine), data_dir=settings.data_dir\n    )
+    dashboard = create_dashboard(
+        session_factory(engine), data_dir=settings.data_dir
+    )
     uvicorn.run(dashboard, host="127.0.0.1", port=args.port)
 
 
