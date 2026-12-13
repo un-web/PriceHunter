@@ -18,6 +18,7 @@ from app.notifications.telegram import (
     UrlLibTelegramClient,
     make_telegram_transport,
 )
+from app.notifications.telegram_menu import run_menu
 from app.notifications.telegram_pairing import discover_chat, load_chat, save_chat
 from app.settings import SettingsError, load_settings
 
@@ -30,6 +31,7 @@ def main() -> None:
     mode.add_argument("--send-confirmed", action="store_true")
     mode.add_argument("--pair-telegram", action="store_true")
     mode.add_argument("--test-telegram", action="store_true")
+    mode.add_argument("--telegram-menu", action="store_true")
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
@@ -103,11 +105,26 @@ def main() -> None:
         )
     if args.send_confirmed and telegram is None and email is None:
         parser.error("no complete Telegram or email transport is configured")
+    if args.telegram_menu and (
+        telegram is None or settings.telegram_chat_id is not None
+    ):
+        parser.error(
+            "pair a private chat with --pair-telegram before starting the menu"
+        )
     engine = create_local_engine(settings)
     try:
         config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
         config.set_main_option("sqlalchemy.url", settings.database_url)
         command.upgrade(config, "head")
+        if args.telegram_menu:
+            print("Telegram menu running. Send /menu in the paired chat.", flush=True)
+            try:
+                asyncio.run(run_menu(session_factory(engine), telegram))
+            except KeyboardInterrupt:
+                return
+            except TelegramDeliveryError as error:
+                parser.error(f"Telegram menu stopped ({error.code})")
+            return
         summary = asyncio.run(
             dispatch_confirmed(
                 session_factory(engine),

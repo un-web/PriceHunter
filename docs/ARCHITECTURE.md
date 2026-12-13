@@ -24,7 +24,7 @@ DB -> Dashboard, history, diagnostics
 - `app/api`, `app/web`: local application and UI.
 
 ## Security boundary
-Operator account sessions remain inside the dedicated local browser profile. Marketplace passwords, cookies and login state are never sent to the backend as credentials or committed to Git. Telegram is a notification transport only. Run test check is explicitly fixture-based; authenticated browser launch and catalog collection are distinct operations.
+Operator account sessions remain inside the dedicated local browser profile. Marketplace passwords, cookies and login state are never sent to the backend as credentials or committed to Git. The opt-in Telegram menu invokes local scenario controls and reads recent run statuses for the paired private chat. Run test check is explicitly fixture-based; authenticated browser launch and catalog collection are distinct operations.
 
 ## Data invariants
 Product model is distinct from marketplace offer, seller, variant and price observation. Money is Decimal or integer minor units plus ISO currency, never float. UTC timestamps, region and price conditions must be recorded. Anomaly detection yields an explainable candidate with evidence/confidence. No unsupported comparison of differing SKUs or prices with different shipping/payment conditions.

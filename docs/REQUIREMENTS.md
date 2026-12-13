@@ -6,7 +6,7 @@
 - Local, single-user application. **Operator-owned browser session is supported**: the user signs into their own marketplace account interactively in a normal visible Chromium session; the app never requests or stores account passwords. Anonymous access is optional and is no longer a restriction.
 - Operator manually creates/edits 50–200 search/category scenarios; scheduled execution is automatic.
 - Browser UI automation may navigate a search/category, apply available filters, inspect user-visible listings and capture displayed prices for later local analysis, where permitted by applicable site terms and controls.
-- Analyze candidate prices and track history when feasible; **Telegram and email are notification channels only**, not marketplace data providers or automation controllers.
+- Analyze candidate prices and track history when feasible; send Telegram and email notifications. The opt-in Telegram menu in the paired private chat supports status, recent run failures, and scenario pause and resume.
 - Never buy automatically.
 
 ## Browser control and MVP acceptance
