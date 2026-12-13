@@ -70,6 +70,7 @@ def create_dashboard(
     browser_manager=None,
 ) -> FastAPI:
     """Expose local monitoring views and operator controls."""
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         try:
