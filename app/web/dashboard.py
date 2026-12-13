@@ -14,6 +14,7 @@ from app.database.models import (
     PriceHistoryRecord,
     ScenarioRecord,
 )
+from app.web.browser_controls import register_browser_controls
 from app.web.editor import register_editor
 
 TEMPLATES = Environment(
@@ -61,8 +62,8 @@ def _anomalies(session: Session) -> list[dict]:
     ]
 
 
-def create_dashboard(factory: sessionmaker[Session]) -> FastAPI:
-    """Expose monitoring views only; never bind a public network host here."""
+def create_dashboard(\n    factory: sessionmaker[Session],\n    *,\n    data_dir: Path = Path("data"),\n    browser_manager=None,\n) -> FastAPI:
+    """Expose local monitoring views and operator controls."""
     app = FastAPI(title="Price Hunter", version="0.5.0")
 
     @app.get("/", response_class=HTMLResponse)
@@ -74,7 +75,7 @@ def create_dashboard(factory: sessionmaker[Session]) -> FastAPI:
         return TEMPLATES.get_template("dashboard.html").render(
             scenarios=scenarios,
             jobs=jobs,
-            anomalies=anomalies,
+            anomalies=anomalies,\n            browser=app.state.browser_manager.snapshot(),\n            browser_csrf=app.state.browser_csrf,\n            demo_summary=app.state.demo_summary,
         )
 
     @app.get("/api/health")
@@ -125,5 +126,5 @@ def create_dashboard(factory: sessionmaker[Session]) -> FastAPI:
                 for row in records
             ]
 
-    register_editor(app, factory)
+    register_editor(app, factory)\n    register_browser_controls(\n        app, factory, data_dir=data_dir, manager=browser_manager\n    )
     return app
