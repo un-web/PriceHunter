@@ -58,9 +58,7 @@ class BrowserSnapshot:
 class BrowserSessionManager:
     """One visible browser at a time; tracks lifecycle, never login status."""
 
-    def __init__(
-        self, data_dir: Path, launcher: SessionLauncher | None = None
-    ) -> None:
+    def __init__(self, data_dir: Path, launcher: SessionLauncher | None = None) -> None:
         self._data_dir = data_dir
         self._launcher = launcher or ChromiumLauncher()
         self._guard = Lock()
