@@ -62,7 +62,12 @@ def _anomalies(session: Session) -> list[dict]:
     ]
 
 
-def create_dashboard(\n    factory: sessionmaker[Session],\n    *,\n    data_dir: Path = Path("data"),\n    browser_manager=None,\n) -> FastAPI:
+def create_dashboard(
+    factory: sessionmaker[Session],
+    *,
+    data_dir: Path = Path("data"),
+    browser_manager=None,
+) -> FastAPI:
     """Expose local monitoring views and operator controls."""
     app = FastAPI(title="Price Hunter", version="0.5.0")
 
@@ -75,7 +80,10 @@ def create_dashboard(\n    factory: sessionmaker[Session],\n    *,\n    data_dir
         return TEMPLATES.get_template("dashboard.html").render(
             scenarios=scenarios,
             jobs=jobs,
-            anomalies=anomalies,\n            browser=app.state.browser_manager.snapshot(),\n            browser_csrf=app.state.browser_csrf,\n            demo_summary=app.state.demo_summary,
+            anomalies=anomalies,
+            browser=app.state.browser_manager.snapshot(),
+            browser_csrf=app.state.browser_csrf,
+            demo_summary=app.state.demo_summary,
         )
 
     @app.get("/api/health")
@@ -126,5 +134,8 @@ def create_dashboard(\n    factory: sessionmaker[Session],\n    *,\n    data_dir
                 for row in records
             ]
 
-    register_editor(app, factory)\n    register_browser_controls(\n        app, factory, data_dir=data_dir, manager=browser_manager\n    )
+    register_editor(app, factory)
+    register_browser_controls(
+        app, factory, data_dir=data_dir, manager=browser_manager
+    )
     return app
