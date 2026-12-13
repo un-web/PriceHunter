@@ -75,41 +75,47 @@ def test_browser_lifecycle_and_dedicated_profile(local) -> None:
     client, manager, launcher, _ = local
     assert client.get("/api/browser").json()["state"] == "idle"
     token = csrf(client)
-    assert post(
-        client, "/browser/start", {"browser_csrf": token, "marketplace": "ozon"}
-    ) == 303
+    assert (
+        post(client, "/browser/start", {"browser_csrf": token, "marketplace": "ozon"})
+        == 303
+    )
     assert launcher.ready.wait(timeout=2)
     assert manager.snapshot().state == "running"
     assert client.get("/api/browser").json()["authenticated"] == "unknown"
-    assert launcher.profiles == [
-        manager._data_dir / "browser_profiles" / "ozon"
-    ]
-    assert post(
-        client,
-        "/browser/start",
-        {"browser_csrf": token, "marketplace": "wildberries"},
-    ) == 409
+    assert launcher.profiles == [manager._data_dir / "browser_profiles" / "ozon"]
+    assert (
+        post(
+            client,
+            "/browser/start",
+            {"browser_csrf": token, "marketplace": "wildberries"},
+        )
+        == 409
+    )
     assert post(client, "/browser/stop", {"browser_csrf": token}) == 303
     assert manager.snapshot().state == "idle"
 
 
 def test_invalid_requests_do_not_start_browser(local) -> None:
     client, manager, launcher, _ = local
-    assert post(
-        client,
-        "/browser/start",
-        {"browser_csrf": "wrong", "marketplace": "ozon"},
-    ) == 403
-    assert post(
-        client,
-        "/browser/start",
-        {"browser_csrf": csrf(client), "marketplace": "fake"},
-    ) == 422
+    assert (
+        post(
+            client,
+            "/browser/start",
+            {"browser_csrf": "wrong", "marketplace": "ozon"},
+        )
+        == 403
+    )
+    assert (
+        post(
+            client,
+            "/browser/start",
+            {"browser_csrf": csrf(client), "marketplace": "fake"},
+        )
+        == 422
+    )
     response = client.post(
         "/browser/start",
-        content=urlencode(
-            {"browser_csrf": csrf(client), "marketplace": "ozon"}
-        ),
+        content=urlencode({"browser_csrf": csrf(client), "marketplace": "ozon"}),
         headers={
             "content-type": "application/x-www-form-urlencoded",
             "origin": "https://evil.example",
@@ -148,9 +154,7 @@ def test_demo_check_writes_unverified_only(local) -> None:
     assert "наблюдений: 1" in html
     with factory() as session:
         assert (
-            session.scalar(
-                select(func.count()).select_from(NotificationOutboxRecord)
-            )
+            session.scalar(select(func.count()).select_from(NotificationOutboxRecord))
             == 2
         )
     assert not launcher.profiles
