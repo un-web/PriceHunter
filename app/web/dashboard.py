@@ -1,5 +1,6 @@
 """Local read-only FastAPI dashboard for persisted Price Hunter data."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -69,7 +70,14 @@ def create_dashboard(
     browser_manager=None,
 ) -> FastAPI:
     """Expose local monitoring views and operator controls."""
-    app = FastAPI(title="Price Hunter", version="0.5.0")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        try:
+            yield
+        finally:
+            app.state.browser_manager.close()
+
+    app = FastAPI(title="Price Hunter", version="0.5.0", lifespan=lifespan)
 
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
