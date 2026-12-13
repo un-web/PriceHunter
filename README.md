@@ -72,3 +72,17 @@ The default command `price-hunter-dispatch` runs in **dry-run** mode, reports co
 ## Operator-owned browser mode (requirements v1.1)
 
 The operator may open a **visible, separate Chromium profile** and sign in manually. Account passwords and cookies stay local in the dedicated browser profile; no browser session or login is controlled via Telegram. Browser startup alone does not turn on automated marketplace collection, which requires explicit per-site acceptable-use approval and adapter support. See [amended requirements](docs/REQUIREMENTS.md) and [ADR-0002](docs/decisions/0002-operator-browser-session.md).
+
+## Browser session controls and demo checks (PH-024)
+
+Install the optional browser extra and browser binaries if you want to open a visible Chromium session:
+
+```sh
+python -m pip install ".[browser]"
+python -m playwright install chromium
+price-hunter-dashboard
+```
+
+Open http://127.0.0.1:8000, choose a marketplace and press **Открыть браузер**. The browser opens on `about:blank` with an isolated persistent profile in `data/browser_profiles/<marketplace>/`. Navigate manually, sign in yourself and finish any consent or MFA in that window. **Session running is not proof of sign-in.** Close the browser using the dashboard control. Reopening the same marketplace reuses its local profile; never commit or share the profile.
+
+**Запустить тестовую проверку** runs the existing bounded worker against synthetic fixture offers (all marketplaces, with example region Москва), storing only unverified candidates locally. This button does **not** operate the open browser, visit any marketplace or send notifications. Real account-based catalog automation requires a separately approved integration and safe adapter.
