@@ -90,8 +90,14 @@ async def discover_chat(
         if status == 409:
             raise TelegramDeliveryError("WEBHOOK_OR_OTHER_POLLER_ACTIVE", False)
         updates = response.get("result") if isinstance(response, dict) else None
-        if status != 200 or response.get("ok") is not True or not isinstance(updates, list):
-            raise TelegramDeliveryError("GET_UPDATES_FAILED", status in (429, 500, 502, 503, 504))
+        if (
+            status != 200
+            or response.get("ok") is not True
+            or not isinstance(updates, list)
+        ):
+            raise TelegramDeliveryError(
+                "GET_UPDATES_FAILED", status in (429, 500, 502, 503, 504)
+            )
         for update in updates:
             chat_id = _matching_chat(update, challenge)
             if chat_id is not None:
