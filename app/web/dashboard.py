@@ -135,7 +135,5 @@ def create_dashboard(
             ]
 
     register_editor(app, factory)
-    register_browser_controls(
-        app, factory, data_dir=data_dir, manager=browser_manager
-    )
+    register_browser_controls(app, factory, data_dir=data_dir, manager=browser_manager)
     return app
