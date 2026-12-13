@@ -86,3 +86,12 @@ price-hunter-dashboard
 Open http://127.0.0.1:8000, choose a marketplace and press **Открыть браузер**. The browser opens on `about:blank` with an isolated persistent profile in `data/browser_profiles/<marketplace>/`. Navigate manually, sign in yourself and finish any consent or MFA in that window. **Session running is not proof of sign-in.** Close the browser using the dashboard control. Reopening the same marketplace reuses its local profile; never commit or share the profile.
 
 **Запустить тестовую проверку** runs the existing bounded worker against synthetic fixture offers (all marketplaces, with example region Москва), storing only unverified candidates locally. This button does **not** operate the open browser, visit any marketplace or send notifications. Real account-based catalog automation requires a separately approved integration and safe adapter.
+
+## Подключение тестового Telegram-бота
+
+1. В Telegram откройте [@BotFather](https://t.me/BotFather), отправьте `/newbot`, создайте отдельного бота Price Hunter Test. **Не публикуйте токен в GitHub, чате поддержки или логах.**
+2. Скопируйте `.env.example` в локальный `.env` и установите только `PRICEHUNTER_TELEGRAM_BOT_TOKEN=...`. Оставьте `PRICEHUNTER_TELEGRAM_CHAT_ID` пустым. Этот файл исключён из Git.
+3. Выполните `price-hunter-dispatch --env-file .env --pair-telegram`. Терминал покажет одноразовую команду `/start <код>`; отправьте её **своему** боту в личном чате и нажмите Enter в терминале. Chat ID будет записан локально в `data/telegram-pairing.json`, связанном с конкретным токеном.
+4. Отправьте одно проверочное сообщение командой `price-hunter-dispatch --env-file .env --test-telegram`. Это отдельный тест отправки, **не запускает мониторинг и не отправляет сообщения из очереди аномалий**.
+
+Привязка использует Telegram Bot API `getUpdates`. Если уже работает другой опрашивающий процесс или webhook, остановите его или используйте отдельного тестового бота. Чтобы проверить конфигурацию без сообщений, запустите `price-hunter-dispatch --env-file .env` (dry-run). Только `--send-confirmed` отправляет подтверждённые аномалии из очереди. Не размещайте содержимое локального каталога `data` в публичном репозитории.

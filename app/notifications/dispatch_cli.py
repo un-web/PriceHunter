@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,7 +13,12 @@ from alembic.config import Config
 from app.database import create_local_engine, session_factory
 from app.notifications.dispatch import dispatch_confirmed
 from app.notifications.email import EmailTransport
-from app.notifications.telegram import make_telegram_transport
+from app.notifications.telegram import (
+    TelegramDeliveryError,
+    UrlLibTelegramClient,
+    make_telegram_transport,
+)
+from app.notifications.telegram_pairing import discover_chat, load_chat, save_chat
 from app.settings import SettingsError, load_settings
 
 
@@ -20,7 +26,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Price Hunter confirmed alert delivery"
     )
-    parser.add_argument("--send-confirmed", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--send-confirmed", action="store_true")
+    mode.add_argument("--pair-telegram", action="store_true")
+    mode.add_argument("--test-telegram", action="store_true")
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
@@ -32,10 +41,57 @@ def main() -> None:
         parser.error(str(error))
     telegram = None
     email = None
-    if settings.telegram_bot_token and settings.telegram_chat_id:
-        telegram = make_telegram_transport(
-            settings.telegram_bot_token, settings.telegram_chat_id
-        )
+    token = settings.telegram_bot_token
+    chat_id = settings.telegram_chat_id
+    pairing_file = settings.data_dir / "telegram-pairing.json"
+
+    if args.pair_telegram:
+        if token is None:
+            parser.error("set PRICEHUNTER_TELEGRAM_BOT_TOKEN in your local .env")
+        if chat_id is not None:
+            parser.error("unset PRICEHUNTER_TELEGRAM_CHAT_ID to pair automatically")
+        challenge = secrets.token_urlsafe(18)
+        try:
+            input(
+                f"Send /start {challenge} to your bot in a private chat, "
+                "then press Enter here: "
+            )
+            paired_id = asyncio.run(
+                discover_chat(UrlLibTelegramClient(), token, challenge)
+            )
+            save_chat(pairing_file, token, paired_id)
+        except (EOFError, KeyboardInterrupt):
+            parser.error("pairing requires an interactive terminal")
+        except TelegramDeliveryError as error:
+            parser.error(f"Telegram pairing failed ({error.code})")
+        except OSError:
+            parser.error("could not save the local Telegram pairing")
+        print("Telegram private chat paired successfully.")
+        return
+
+    if token is not None:
+        try:
+            if chat_id is None:
+                chat_id = load_chat(pairing_file, token)
+        except TelegramDeliveryError as error:
+            parser.error(f"Telegram pairing file invalid ({error.code})")
+        if chat_id is not None:
+            telegram = make_telegram_transport(token, chat_id)
+
+    if args.test_telegram:
+        if telegram is None:
+            parser.error("configure Telegram bot token and pair a chat first")
+        try:
+            asyncio.run(
+                telegram.send(
+                    "Price Hunter: тестовое уведомление. "
+                    "Telegram-бот подключён, отправка работает."
+                )
+            )
+        except TelegramDeliveryError as error:
+            parser.error(f"Telegram test send failed ({error.code})")
+        print("Test notification sent successfully.")
+        return
     if settings.smtp_host and settings.email_from and settings.email_to:
         email = EmailTransport(
             host=settings.smtp_host,
