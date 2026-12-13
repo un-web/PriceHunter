@@ -25,6 +25,40 @@
      Данные могут отсутствовать либо быть тестовыми.</p>
 </header>
 <section>
+  <h2>Браузер пользователя</h2>
+  <p>Состояние: <strong>{{ browser.state }}</strong> · Площадка: {{ browser.marketplace or "не выбрана" }}</p>
+  {% if browser.error %}<p role="alert" class="note">{{ browser.error }}</p>{% endif %}
+  <p class="note">Открывается отдельный Chromium с локальным профилем. Войдите в аккаунт вручную в окне браузера. Приложение не определяет, выполнен ли вход. Автосбор с сайта пока не запускается.</p>
+  <form method="post" action="/browser/start">
+    <input type="hidden" name="browser_csrf" value="{{ browser_csrf }}">
+    <label for="marketplace">Маркетплейс:</label>
+    <select id="marketplace" name="marketplace">
+      <option value="ozon">Ozon</option>
+      <option value="wildberries">Wildberries</option>
+      <option value="yandex_market">Яндекс Маркет</option>
+      <option value="megamarket">Мегамаркет</option>
+      <option value="aliexpress">AliExpress</option>
+    </select>
+    <button type="submit">Открыть браузер</button>
+  </form>
+  <form method="post" action="/browser/stop">
+    <input type="hidden" name="browser_csrf" value="{{ browser_csrf }}">
+    <button type="submit">Закрыть браузер</button>
+  </form>
+</section>
+<section>
+  <h2>Проверка сценариев — только демоданные</h2>
+  <p class="note">Используются только синтетические товары, не открываются сайты и не отправляются уведомления. Для примера создайте сценарий с регионом Москва или без региона.</p>
+  <form method="post" action="/checks/demo">
+    <input type="hidden" name="browser_csrf" value="{{ browser_csrf }}">
+    <button type="submit">Запустить тестовую проверку</button>
+  </form>
+  {% if demo_summary %}
+    <p>Запущено: {{ demo_summary.claimed }}, завершено: {{ demo_summary.completed }}, наблюдений: {{ demo_summary.observations }}, аномалий: {{ demo_summary.candidates }}, уведомлений в очереди: {{ demo_summary.queued }}.</p>
+  {% endif %}
+</section>
+
+<section>
   <h2>Сценарии ({{ scenarios|length }})</h2>
   <p><a href="/scenarios/new">+ Создать сценарий</a></p>
   <table><thead><tr><th>ID</th><th>Название</th><th>Активность</th></tr></thead>
