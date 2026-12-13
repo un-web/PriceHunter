@@ -28,3 +28,8 @@ playwright/.auth/
 Thumbs.db
 .idea/
 .vscode/
+
+# Operator-owned browser session profiles (may include authentication cookies)
+**/browser_profiles/
+**/user_data_dir/
+**/auth_state.json
