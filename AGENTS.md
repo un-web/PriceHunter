@@ -12,7 +12,7 @@ Proposed: Python 3.12+, Playwright/Chromium only where allowed, FastAPI, Pydanti
 - Work on the assigned issue only. Feature branch -> PR -> green CI and technical review -> merge; the owner has authorized automatic merging when acceptance criteria and checks pass. Never push feature code directly to main.
 - Implement tests with fixtures and fake adapters before live marketplace access. Never call real marketplaces or send messages from CI.
 - Use Decimal or integer minor units for prices, never float; preserve currency, region, seller, variant, price conditions, UTC observation timestamp and provenance.
-- Browser-session login is interactive and local; credentials and cookies never leave the dedicated profile. Telegram is notification-only. Do not assert that login authorizes crawling. Respect marketplace terms, robots and published limits where applicable. Stop on CAPTCHA, access-denied or rate-limit; no bypasses or identity/proxy rotation to evade restrictions.
+- Browser-session login is interactive and local; credentials and cookies never leave the dedicated profile. Telegram sends alerts and supports operator-approved scenario commands from the paired private chat. Do not assert that login authorizes crawling. Respect marketplace terms, robots and published limits where applicable. Stop on CAPTCHA, access-denied or rate-limit; no bypasses or identity/proxy rotation to evade restrictions.
 - Never commit secrets, local databases, browser profiles, cookies, personal data or logs. Redact sensitive details.
 - Missing results are not sold-out evidence. Distinguish parse errors, access restrictions, unavailable items and empty lists.
 - Do not claim untested integration works. Record significant architecture decisions in docs/decisions/.

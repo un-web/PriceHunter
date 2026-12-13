@@ -57,7 +57,7 @@ class TelegramTransport:
     client: TelegramHttpClient
     timeout: float = 10.0
 
-    async def send(self, message: str) -> None:
+    async def send(self, message: str, *, reply_markup: str | None = None) -> None:
         if not message or len(message) > 4096:
             raise ValueError("Telegram message must have 1..4096 characters")
         if not 1 <= self.timeout <= 60:
@@ -67,19 +67,22 @@ class TelegramTransport:
         if not token or not chat:
             raise TelegramDeliveryError("CONFIG_MISSING", False)
         url = f"https://api.telegram.org/bot{token}/sendMessage"
+        data = {"chat_id": chat, "text": message, "disable_web_page_preview": "true"}
+        if reply_markup is not None:
+            data["reply_markup"] = reply_markup
         try:
-            status, response = await self.client.post(
-                url,
-                {"chat_id": chat, "text": message, "disable_web_page_preview": "true"},
-                self.timeout,
-            )
+            status, response = await self.client.post(url, data, self.timeout)
         except TelegramDeliveryError:
             raise
         except Exception:
             raise TelegramDeliveryError("TRANSPORT_FAILURE", True) from None
         if status == 429 or status >= 500:
             raise TelegramDeliveryError("REMOTE_TEMPORARY_ERROR", True)
-        if status != 200 or response.get("ok") is not True:
+        if (
+            status != 200
+            or not isinstance(response, dict)
+            or response.get("ok") is not True
+        ):
             raise TelegramDeliveryError("REMOTE_PERMANENT_ERROR", False)
 
 

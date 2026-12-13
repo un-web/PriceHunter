@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.database.models import JobRecord, RunRecord
+from app.database.models import JobRecord, RunRecord, ScenarioRecord
 
 
 def _utc(value: datetime) -> datetime:
@@ -66,7 +66,12 @@ def claim_due(
     ids = list(
         session.scalars(
             select(JobRecord.id)
-            .where(JobRecord.status == "PENDING", JobRecord.due_at <= now)
+            .join(ScenarioRecord)
+            .where(
+                ScenarioRecord.enabled.is_(True),
+                JobRecord.status == "PENDING",
+                JobRecord.due_at <= now,
+            )
             .order_by(
                 JobRecord.priority.desc(),
                 JobRecord.due_at,
@@ -77,22 +82,29 @@ def claim_due(
     )
     if not ids:
         return []
-    session.execute(
+    claimed_ids = session.scalars(
         update(JobRecord)
-        .where(JobRecord.id.in_(ids), JobRecord.status == "PENDING")
+        .where(
+            JobRecord.id.in_(ids),
+            JobRecord.status == "PENDING",
+            JobRecord.scenario_id.in_(
+                select(ScenarioRecord.id).where(ScenarioRecord.enabled.is_(True))
+            ),
+        )
         .values(
             status="RUNNING",
             lease_expires_at=now + timedelta(seconds=lease_seconds),
             attempts=JobRecord.attempts + 1,
         )
-    )
-    claimed = list(
-        session.scalars(
-            select(JobRecord).where(
-                JobRecord.id.in_(ids), JobRecord.status == "RUNNING"
-            )
+        .returning(JobRecord.id)
+    ).all()
+    by_id = {
+        job.id: job
+        for job in session.scalars(
+            select(JobRecord).where(JobRecord.id.in_(claimed_ids))
         )
-    )
+    }
+    claimed = [by_id[job_id] for job_id in ids if job_id in by_id]
     for job in claimed:
         session.add(
             RunRecord(
