@@ -45,6 +45,8 @@ def test_dashboard_and_json_routes(tmp_path: Path) -> None:
             )
         )
     client = TestClient(create_dashboard(factory))
+    icon = client.get("/favicon.ico")
+    assert icon.status_code == 200 and icon.headers["content-type"] == "image/svg+xml"
     response = client.get("/scenarios")
     assert response.status_code == 200
     assert "&lt;script&gt;" in response.text

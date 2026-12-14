@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -102,6 +102,16 @@ def create_dashboard(
             app.state.browser_manager.close()
 
     app = FastAPI(title="Price Hunter", version="0.5.0", lifespan=lifespan)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return Response(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+            '<rect width="32" height="32" rx="7" fill="#163d3b"/>'
+            '<path d="m6 11 8 8 5-5 7 7m-7 0h7v-7" fill="none" '
+            'stroke="white" stroke-width="3"/></svg>',
+            media_type="image/svg+xml",
+        )
 
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
