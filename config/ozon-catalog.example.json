@@ -1,0 +1,29 @@
+[
+  {
+    "mode": "query",
+    "value": "SSD",
+    "pages": [
+      {
+        "status": "ok",
+        "items": [
+          {
+            "source_id": "DEMO-SSD-2TB",
+            "url": "https://example.test/ozon-fixture/ssd-2tb",
+            "title": "Демонстрационный SSD NVMe 2 ТБ",
+            "price_text": "3 999,50 ₽",
+            "seller_key": "test-seller",
+            "variant_key": "2TB",
+            "region": "Москва"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "mode": "category",
+    "value": "demo-storage",
+    "pages": [
+      {"status": "empty"}
+    ]
+  }
+]

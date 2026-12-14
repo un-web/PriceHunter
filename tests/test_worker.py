@@ -1,6 +1,9 @@
 """One-shot offline worker integration tests with temporary SQLite."""
 
 import asyncio
+import json
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -152,3 +155,37 @@ def test_recover_expired_lease(store) -> None:
             "INTERRUPTED",
             "COMPLETED",
         ]
+
+
+def test_ozon_fixture_worker_cli(store, tmp_path, monkeypatch):
+    s = scenario()
+    with store.begin() as session:
+        session.add(
+            ScenarioRecord(name=s.name, enabled=True, config=s.model_dump(mode="json"))
+        )
+    monkeypatch.setenv(
+        "PRICEHUNTER_DATABASE_URL", f"sqlite:///{tmp_path / 'worker.sqlite3'}"
+    )
+    fixture = (
+        Path(__file__).resolve().parents[1] / "config" / "ozon-catalog.example.json"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.worker.cli",
+            "--once",
+            "--ozon-fixtures",
+            str(fixture),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=15,
+    )
+    summary = json.loads(result.stdout)
+    assert (summary["completed"], summary["observations"], summary["queued"]) == (
+        1,
+        1,
+        2,
+    )
