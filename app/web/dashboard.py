@@ -4,31 +4,33 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database.models import (
     AnomalyRecord,
     JobRecord,
+    ObservationRecord,
     PriceHistoryRecord,
     ScenarioRecord,
 )
 from app.web.browser_controls import register_browser_controls
-from app.web.editor import register_editor
-
-TEMPLATES = Environment(
-    loader=FileSystemLoader(Path(__file__).parent / "templates"),
-    autoescape=select_autoescape(("html", "xml")),
-)
+from app.web.editor import TEMPLATES, register_editor, scenario_folders
+from app.web.watchlist import register_watchlist
 
 
 def _scenarios(session: Session) -> list[dict]:
-    records = session.scalars(
-        select(ScenarioRecord).order_by(ScenarioRecord.id.desc()).limit(100)
-    )
-    return [{"id": row.id, "name": row.name, "enabled": row.enabled} for row in records]
+    records = session.scalars(select(ScenarioRecord).order_by(ScenarioRecord.id.desc()))
+    return [
+        {
+            "id": row.id,
+            "name": row.name,
+            "enabled": row.enabled,
+            "folder": row.config.get("folder"),
+        }
+        for row in records
+    ]
 
 
 def _jobs(session: Session) -> list[dict]:
@@ -48,18 +50,39 @@ def _jobs(session: Session) -> list[dict]:
     ]
 
 
-def _anomalies(session: Session) -> list[dict]:
-    records = session.scalars(
-        select(AnomalyRecord).order_by(AnomalyRecord.id.desc()).limit(100)
+def _anomalies(session: Session, folder: str | None = None) -> list[dict]:
+    query = (
+        select(AnomalyRecord, ObservationRecord, PriceHistoryRecord, ScenarioRecord)
+        .join(ObservationRecord, ObservationRecord.id == AnomalyRecord.observation_id)
+        .outerjoin(
+            PriceHistoryRecord,
+            PriceHistoryRecord.observation_id == ObservationRecord.id,
+        )
+        .outerjoin(
+            ScenarioRecord,
+            ScenarioRecord.id == AnomalyRecord.evidence["scenario_id"].as_integer(),
+        )
     )
+    if folder is not None:
+        query = query.where(ScenarioRecord.config["folder"].as_string() == folder)
+    rows = session.execute(query.order_by(AnomalyRecord.id.desc()).limit(100))
     return [
         {
-            "id": row.id,
-            "method": row.method,
-            "deviation_percent": row.deviation_percent,
-            "verification_status": row.verification_status,
+            "id": anomaly.id,
+            "method": anomaly.method,
+            "deviation_percent": anomaly.deviation_percent,
+            "verification_status": anomaly.verification_status,
+            "title": obs.title,
+            "scenario": scenario.name
+            if scenario
+            else anomaly.evidence.get("scenario_name"),
+            "folder": scenario.config.get("folder")
+            if scenario
+            else anomaly.evidence.get("folder"),
+            "price_minor": price.price_minor if price else None,
+            "currency": price.currency if price else None,
         }
-        for row in records
+        for anomaly, obs, price, scenario in rows
     ]
 
 
@@ -80,20 +103,51 @@ def create_dashboard(
 
     app = FastAPI(title="Price Hunter", version="0.5.0", lifespan=lifespan)
 
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return Response(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+            '<rect width="32" height="32" rx="7" fill="#163d3b"/>'
+            '<path d="m6 11 8 8 5-5 7 7m-7 0h7v-7" fill="none" '
+            'stroke="white" stroke-width="3"/></svg>',
+            media_type="image/svg+xml",
+        )
+
     @app.get("/", response_class=HTMLResponse)
     def home() -> str:
-        with factory() as session:
-            scenarios = _scenarios(session)
-            jobs = _jobs(session)
-            anomalies = _anomalies(session)
         return TEMPLATES.get_template("dashboard.html").render(
-            scenarios=scenarios,
-            jobs=jobs,
-            anomalies=anomalies,
+            active="/",
             browser=app.state.browser_manager.snapshot(),
             browser_csrf=app.state.browser_csrf,
             demo_summary=app.state.demo_summary,
         )
+
+    @app.get("/scenarios", response_class=HTMLResponse)
+    def scenario_list():
+        with factory() as session:
+            groups = {}
+            for item in _scenarios(session):
+                groups.setdefault(item["folder"], []).append(item)
+            return TEMPLATES.get_template("scenarios.html").render(
+                active="/scenarios", groups=groups
+            )
+
+    @app.get("/anomalies", response_class=HTMLResponse)
+    def anomaly_list(folder: str | None = Query(default=None, max_length=160)):
+        with factory() as session:
+            return TEMPLATES.get_template("anomalies.html").render(
+                active="/anomalies",
+                anomalies=_anomalies(session, folder or None),
+                folder=folder,
+                folders=scenario_folders(session),
+            )
+
+    @app.get("/jobs", response_class=HTMLResponse)
+    def job_list():
+        with factory() as session:
+            return TEMPLATES.get_template("jobs.html").render(
+                active="/jobs", jobs=_jobs(session)
+            )
 
     @app.get("/api/health")
     def health() -> dict:
@@ -143,6 +197,7 @@ def create_dashboard(
                 for row in records
             ]
 
+    register_watchlist(app, factory)
     register_editor(app, factory)
     register_browser_controls(app, factory, data_dir=data_dir, manager=browser_manager)
     return app

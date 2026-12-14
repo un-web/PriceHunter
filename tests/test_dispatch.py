@@ -70,6 +70,7 @@ def store(tmp_path: Path):
             )
             anomaly = AnomalyRecord(
                 observation_id=obs.id,
+                evidence={"folder": "Диски", "scenario_name": "8 ТБ"},
                 method="manual_threshold",
                 deviation_percent="40",
                 verification_status=verification,
@@ -148,7 +149,10 @@ def test_confirmed_only_success_and_permanent_failure(store) -> None:
     assert (summary.claimed, summary.delivered, summary.failed) == (2, 1, 1)
     assert len(telegram.messages) == 1
     assert "подтверждённая" in telegram.messages[0]
+    assert "Папка: Диски" in telegram.messages[0]
+    assert "Сценарий: 8 ТБ" in telegram.messages[0]
     assert len(email.messages) == 1
+    assert email.messages[0][1] == telegram.messages[0]
     assert sorted(status for _, status, _ in states(factory)) == [
         "failed",
         "pending",

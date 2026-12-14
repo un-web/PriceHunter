@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Ценовые аномалии{% endblock %}
+{% block content %}
+<form method="get" action="/anomalies">
+  <label for="folder">Папка</label>
+  <select id="folder" name="folder"><option value="">Все папки</option>
+  {% for name in folders %}<option value="{{ name }}"{% if name == folder %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select><button>Показать</button>
+</form>
+<section><h2>{{ folder or 'Все находки' }}</h2>
+<p class="note">Последние 100 находок. Локальные проверки используют тестовые данные.</p>
+{% if anomalies %}
+<table class="cards"><thead><tr><th>Товар</th><th>Сценарий</th><th>Цена</th><th>Отклонение</th><th>Проверка</th></tr></thead><tbody>
+{% for item in anomalies %}<tr>
+  <td>{{ item.title or 'Без названия' }}</td>
+  <td data-label="Сценарий">{{ item.scenario or 'Не указан' }} · {{ item.folder or 'Без папки' }}</td>
+  <td data-label="Цена">{{ item.price_minor|money }} {{ item.currency or '' }}</td>
+  <td data-label="Отклонение">{{ item.deviation_percent }}% · {{ item.method }}</td>
+  <td data-label="Проверка">{{ item.verification_status }}</td>
+</tr>{% endfor %}</tbody></table>
+{% else %}<p>Находок пока нет.</p>{% endif %}</section>
+{% endblock %}

@@ -57,9 +57,15 @@ without network access, credentials, or marketplace connections.
 Use feature branches and pull requests. Do not commit credentials, local
 profiles, or databases.
 
-## Local read-only dashboard
+## Веб-панель
 
-After installation, run `price-hunter-dashboard` (optional: `--port 8000` or `--env-file .env`). The process applies local SQLite migrations and serves only `http://127.0.0.1:8000`. It displays stored scenarios, jobs, anomaly records and basic read-only API endpoints. **Live marketplace monitoring is not enabled.** Never expose the dashboard publicly without adding authentication and access controls.
+После обновления кода перезапустите процесс панели с прежними параметрами запуска. Работающий сервер регистрирует страницы при старте.
+
+Запустите `price-hunter-dashboard` и откройте `http://127.0.0.1:8000`. При старте применяются миграции SQLite. На телефоне и планшете доступны те же страницы. Для доступа с другого устройства используйте локальный порт SSH-туннеля на этом устройстве, например `ssh -N -L 127.0.0.1:8000:127.0.0.1:8000 user@computer`, где `computer` — компьютер с панелью и настроенным SSH. Затем откройте тот же адрес в браузере устройства.
+
+- В **Сценариях** задайте папку «Жёсткие диски» для поисков «6 ТБ» и «8 ТБ». Ссылка **Аномалии папки** покажет последние 100 находок этих сценариев вместе. При переносе сценария его находки отображаются в новой папке. В уведомлении указывается папка на момент обнаружения. Старые находки без сведений о сценарии доступны в общем списке.
+- В **Корзине** вручную добавьте HTTPS-ссылку на карточку товара. Проверки сопоставляют точную ссылку с предложениями локального каталога, даже если сценариев нет. Показаны последние наблюдения по продавцу и варианту. Удаление ссылки сохраняет историю цен.
+- Для примера добавьте `https://example.test/pricehunter-demo-ssd` в корзину, затем в **Управлении** нажмите **Запустить тестовую проверку**. Этот адрес есть во встроенном демокаталоге. CLI-воркер аналогично использует переданный ему файл фикстур. Ссылки на реальные товары получат цену только при наличии соответствующего наблюдения. Живой сбор с маркетплейсов пока не подключён.
 
 ## Offline fixture worker
 

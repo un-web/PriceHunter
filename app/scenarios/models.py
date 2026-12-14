@@ -119,6 +119,7 @@ class NotificationPreferences(StrictModel):
 
 class Scenario(StrictModel):
     name: Name
+    folder: Name | None = None
     enabled: bool = True
     marketplaces: list[Marketplace] = Field(min_length=1, max_length=5)
     search: SearchSpec
