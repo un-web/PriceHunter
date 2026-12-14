@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Сценарии{% endblock %}
+{% block content %}
+<p><a class="button" href="/scenarios/new">Создать сценарий</a></p>
+{% for folder, items in groups.items() %}
+<section>
+  <div class="section-head"><h2>{{ folder or 'Без папки' }}</h2>
+  {% if folder %}<a href="/anomalies?{{ {'folder': folder}|urlencode }}">Аномалии папки</a>{% endif %}</div>
+  {% for item in items %}
+  <p><a href="/scenarios/{{ item.id }}/edit">{{ item.name }}</a> · {{ 'Активен' if item.enabled else 'Приостановлен' }}</p>
+  {% endfor %}
+</section>
+{% else %}<section>Сценариев пока нет.</section>{% endfor %}
+{% endblock %}

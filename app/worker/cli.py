@@ -35,6 +35,7 @@ def _fixtures(path: Path) -> dict[str, FakeMarketplaceAdapter]:
             seller_key=str(value.get("seller_key", "")),
             variant_key=str(value.get("variant_key", "")),
             region=value.get("region"),
+            provenance={"source": "synthetic_fixture"},
         )
         by_marketplace.setdefault(marketplace.value, []).append(listing)
     return {

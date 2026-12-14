@@ -62,6 +62,8 @@ def _message(session: Session, item: NotificationOutboxRecord) -> str:
     rubles = Decimal(price.price_minor) / Decimal(100)
     return (
         "Price Hunter: подтверждённая ценовая аномалия\n"
+        f"Папка: {anomaly.evidence.get('folder') or 'Без папки'}\n"
+        f"Сценарий: {anomaly.evidence.get('scenario_name') or 'не указан'}\n"
         f"Товар: {(obs.title or 'Без названия')[:160]}\n"
         f"Цена каталога: {rubles:.2f} {price.currency}\n"
         f"Отклонение: {anomaly.deviation_percent}%\n"

@@ -48,10 +48,23 @@ def _rubles(minor: int | None) -> str:
     return f"{Decimal(minor) / 100:.2f}"
 
 
+TEMPLATES.filters["money"] = _rubles
+
+
+def scenario_folders(session: Session) -> list[str]:
+    folder = ScenarioRecord.config["folder"].as_string()
+    return list(
+        session.scalars(
+            select(folder).where(folder.is_not(None)).distinct().order_by(folder)
+        )
+    )
+
+
 def _initial_form(scenario: Scenario | None = None) -> dict:
     if scenario is None:
         return {
             "name": "",
+            "folder": "",
             "marketplaces": ["ozon"],
             "mode": "query",
             "value": "",
@@ -68,6 +81,7 @@ def _initial_form(scenario: Scenario | None = None) -> dict:
         }
     return {
         "name": scenario.name,
+        "folder": scenario.folder or "",
         "marketplaces": [item.value for item in scenario.marketplaces],
         "mode": scenario.search.mode.value,
         "value": scenario.search.value,
@@ -84,12 +98,15 @@ def _initial_form(scenario: Scenario | None = None) -> dict:
     }
 
 
-def _from_fields(fields: dict[str, list[str]]) -> tuple[Scenario, dict]:
+def _from_fields(
+    fields: dict[str, list[str]], existing: dict | None = None
+) -> tuple[Scenario, dict]:
     def get(name: str) -> str:
         return fields.get(name, [""])[0]
 
     values = {
         "name": get("name"),
+        "folder": get("folder").strip(),
         "marketplaces": fields.get("marketplaces", []),
         "mode": get("mode"),
         "value": get("value"),
@@ -106,6 +123,7 @@ def _from_fields(fields: dict[str, list[str]]) -> tuple[Scenario, dict]:
     }
     config = {
         "name": values["name"],
+        "folder": values["folder"] or None,
         "enabled": values["enabled"],
         "marketplaces": values["marketplaces"],
         "search": {"mode": values["mode"], "value": values["value"]},
@@ -127,6 +145,15 @@ def _from_fields(fields: dict[str, list[str]]) -> tuple[Scenario, dict]:
         "notifications": {"telegram": values["telegram"], "email": values["email"]},
         "region": values["region"] or None,
     }
+    if existing is not None:
+        for key in ("search", "filters", "anomaly", "schedule", "notifications"):
+            config[key] = {**existing.get(key, {}), **config[key]}
+        config["filters"]["currency"] = existing.get("filters", {}).get(
+            "currency", "RUB"
+        )
+        methods = sorted(existing.get("anomaly", {}).get("methods", []))
+        if methods and values["method"] == methods[0]:
+            config["anomaly"]["methods"] = methods
     return Scenario.model_validate(config), values
 
 
@@ -156,7 +183,7 @@ async def _read_fields(request: Request, csrf_token: str) -> dict[str, list[str]
     except (UnicodeError, ValueError):
         raise HTTPException(400, "Invalid form") from None
     supplied = fields.pop("csrf_token", [""])[0]
-    if not hmac.compare_digest(supplied, csrf_token):
+    if not supplied.isascii() or not hmac.compare_digest(supplied, csrf_token):
         raise HTTPException(403, "Invalid form token")
     return fields
 
@@ -168,8 +195,12 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
     def form_html(
         fields: dict, *, action: str, heading: str, error: str | None = None
     ) -> str:
+        with factory() as session:
+            folders = scenario_folders(session)
         return TEMPLATES.get_template("editor.html").render(
             form=fields,
+            folders=folders,
+            active="/scenarios",
             action=action,
             heading=heading,
             csrf_token=csrf_token,
@@ -228,7 +259,7 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
                         scenario_id=record.id, marketplace_id=marketplace.value
                     )
                 )
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/scenarios", status_code=303)
 
     @app.get("/scenarios/{scenario_id}/edit", response_class=HTMLResponse)
     def edit_scenario(scenario_id: int, request: Request) -> str:
@@ -253,7 +284,7 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
             if existing is None:
                 raise HTTPException(404, "Scenario not found")
         try:
-            scenario, _ = _from_fields(fields)
+            scenario, _ = _from_fields(fields, existing.config)
         except (ValidationError, ValueError):
             return HTMLResponse(
                 form_html(
@@ -299,4 +330,4 @@ def register_editor(app: FastAPI, factory: sessionmaker[Session]) -> None:
                         scenario_id=scenario_id, marketplace_id=marketplace.value
                     )
                 )
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/scenarios", status_code=303)

@@ -175,3 +175,55 @@ def test_browser_backend_errors_are_sanitized(tmp_path: Path) -> None:
     snapshot = manager.snapshot()
     assert snapshot.state == "error"
     assert "/secret/profile" not in snapshot.error
+
+
+def test_cart_without_scenarios(local) -> None:
+    client, _, _, _ = local
+    url = "https://example.test/pricehunter-demo-ssd"
+    cart = client.get("/cart").text
+    token = re.search(r'name="csrf_token" value="([^"]+)"', cart).group(1)
+    assert post(client, "/cart", {"url": url}) == 403
+    assert (
+        post(client, "/cart", {"csrf_token": token, "url": "javascript:alert(1)"})
+        == 422
+    )
+    for _ in range(2):
+        assert post(client, "/cart", {"csrf_token": token, "url": url}) == 303
+    assert "Наблюдений по этой ссылке пока нет" in client.get("/cart").text
+    assert post(client, "/checks/demo", {"browser_csrf": csrf(client)}) == 303
+    cart = client.get("/cart").text
+    assert "RUB" in cart and "synthetic-seller" in cart and "UTC" in cart
+    assert cart.count("Убрать из корзины") == 1
+    assert post(client, "/cart/1/remove", {"csrf_token": token}) == 303
+    assert "Корзина пуста" in client.get("/cart").text
+    assert client.get("/api/history/1").json()
+
+
+def test_folder_combines_scenario_findings(local) -> None:
+    client, _, _, factory = local
+    with factory.begin() as session:
+        for folder, name in [
+            ("Диски", "6 ТБ"),
+            ("Диски", "8 ТБ"),
+            ("Прочее", "Другой поиск"),
+        ]:
+            scenario = Scenario.model_validate(
+                {
+                    "name": name,
+                    "folder": folder,
+                    "marketplaces": ["ozon"],
+                    "search": {"mode": "query", "value": name},
+                    "anomaly": {
+                        "methods": ["manual_threshold"],
+                        "target_price_minor": 500000,
+                    },
+                }
+            )
+            session.add(
+                ScenarioRecord(name=name, config=scenario.model_dump(mode="json"))
+            )
+    assert post(client, "/checks/demo", {"browser_csrf": csrf(client)}) == 303
+    view = client.get("/anomalies", params={"folder": "Диски"}).text
+    assert "6 ТБ" in view and "8 ТБ" in view and "Другой поиск" not in view
+    assert "RUB" in view
+    assert len(client.get("/api/anomalies").json()) == 3

@@ -20,7 +20,7 @@ from app.database.models import (
     ObservationRecord,
     OfferRecord,
 )
-from app.marketplaces import AdapterStatus, MarketplaceAdapter
+from app.marketplaces import AdapterStatus, MarketplaceAdapter, PublicListing
 from app.notifications import enqueue
 from app.scenarios import Scenario
 
@@ -35,6 +35,42 @@ class CollectionSummary:
     reason: str | None = None
 
 
+def record_listing(
+    session: Session, marketplace_id: str, item: PublicListing, now: datetime
+) -> ObservationRecord:
+    """Store the catalog identity and observed context for a listing."""
+    existing = session.scalar(
+        select(OfferRecord).where(
+            OfferRecord.marketplace_id == marketplace_id,
+            OfferRecord.source_id == item.source_id,
+            OfferRecord.seller_key == item.seller_key,
+            OfferRecord.variant_key == item.variant_key,
+        )
+    )
+    if existing is None:
+        existing = OfferRecord(
+            marketplace_id=marketplace_id,
+            source_id=item.source_id,
+            seller_key=item.seller_key,
+            variant_key=item.variant_key,
+            url=item.url,
+        )
+        session.add(existing)
+        session.flush()
+    obs = ObservationRecord(
+        offer_id=existing.id,
+        observed_at=now,
+        title=item.title,
+        source_url=item.url,
+        region=item.region,
+        parse_status="ok" if item.price_minor is not None else "missing_price",
+        provenance={"source": "public_listing", **item.provenance},
+    )
+    session.add(obs)
+    session.flush()
+    return obs
+
+
 async def collect_scenario(
     session: Session,
     scenario: Scenario,
@@ -42,6 +78,7 @@ async def collect_scenario(
     *,
     now: datetime,
     max_pages: int = 10,
+    scenario_id: int | None = None,
 ) -> CollectionSummary:
     """Collect and evaluate listings in one caller-owned database transaction.
 
@@ -109,42 +146,14 @@ async def collect_scenario(
                 continue
             if scenario.region is not None and item.region != scenario.region:
                 continue
-            existing = session.scalar(
-                select(OfferRecord).where(
-                    OfferRecord.marketplace_id == marketplace.value,
-                    OfferRecord.source_id == item.source_id,
-                    OfferRecord.seller_key == item.seller_key,
-                    OfferRecord.variant_key == item.variant_key,
-                )
-            )
-            if existing is None:
-                existing = OfferRecord(
-                    marketplace_id=marketplace.value,
-                    source_id=item.source_id,
-                    seller_key=item.seller_key,
-                    variant_key=item.variant_key,
-                    url=item.url,
-                )
-                session.add(existing)
-                session.flush()
-            obs = ObservationRecord(
-                offer_id=existing.id,
-                observed_at=now,
-                title=item.title,
-                source_url=item.url,
-                region=item.region,
-                parse_status="ok" if item.price_minor is not None else "missing_price",
-                provenance={**item.provenance, "source": "public_listing"},
-            )
-            session.add(obs)
-            session.flush()
+            obs = record_listing(session, marketplace.value, item, now)
             observations += 1
             if item.price_minor is None:
                 continue
             # Query before appending the current observation: never include it in baseline.
             baseline = price_window(
                 session,
-                offer_id=existing.id,
+                offer_id=obs.offer_id,
                 currency=item.currency,
                 condition=item.price_condition,
                 region=item.region,
@@ -154,7 +163,7 @@ async def collect_scenario(
             append_price(
                 session,
                 observation_id=obs.id,
-                offer_id=existing.id,
+                offer_id=obs.offer_id,
                 price_minor=item.price_minor,
                 currency=item.currency,
                 condition=item.price_condition,
@@ -174,8 +183,10 @@ async def collect_scenario(
                 # One alert per offer, method and displayed price. In particular,
                 # repeated scheduled checks must not spam the same price.
                 idempotency_key = (
-                    f"offer:{existing.id}:method:{method}:minor:{item.price_minor}"
+                    f"offer:{obs.offer_id}:method:{method}:minor:{item.price_minor}"
                 )
+                if scenario_id is not None:
+                    idempotency_key = f"scenario:{scenario_id}:{idempotency_key}"
                 prior = session.scalar(
                     select(NotificationOutboxRecord).where(
                         NotificationOutboxRecord.idempotency_key == idempotency_key
@@ -188,7 +199,18 @@ async def collect_scenario(
                     for channel in ("telegram", "email")
                     if getattr(scenario.notifications, channel)
                 )
-                if not channels:
+                if (
+                    not channels
+                    and session.scalar(
+                        select(AnomalyRecord.id)
+                        .where(
+                            AnomalyRecord.evidence["event_key"].as_string()
+                            == idempotency_key
+                        )
+                        .limit(1)
+                    )
+                    is not None
+                ):
                     continue
                 anomaly = AnomalyRecord(
                     observation_id=obs.id,
@@ -196,6 +218,10 @@ async def collect_scenario(
                     deviation_percent=str(decision.deviation_percent),
                     verification_status="unverified",
                     evidence={
+                        "event_key": idempotency_key,
+                        "scenario_id": scenario_id,
+                        "scenario_name": scenario.name,
+                        "folder": scenario.folder,
                         "reference_minor": str(decision.reference_minor),
                         "sample_count": decision.sample_count,
                         "source": "public_listing",

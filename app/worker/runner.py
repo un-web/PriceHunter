@@ -21,6 +21,7 @@ from app.scheduler import (
     fail_job,
     recover_expired,
 )
+from app.worker.watchlist import refresh_watched
 
 PRIORITIES = {"low": -1, "normal": 0, "high": 1}
 
@@ -104,6 +105,7 @@ async def run_once(
     if not 1 <= max_jobs <= 20 or not 1 <= max_pages <= 50:
         raise ValueError("invalid worker bounds")
     now = now.astimezone(timezone.utc)
+    now = now.astimezone(timezone.utc)
     with factory.begin() as session:
         recovered = recover_expired(session, now=now)
         registered = sync_jobs(session, adapters, now=now)
@@ -133,6 +135,7 @@ async def run_once(
                         adapter,
                         now=now,
                         max_pages=max_pages,
+                        scenario_id=job.scenario_id,
                     )
             except Exception:
                 failed = True
@@ -171,6 +174,8 @@ async def run_once(
             observations += result.observations
             candidates += result.candidates
             queued += result.queued
+    with factory.begin() as session:
+        observations += refresh_watched(session, adapters, now)
     return WorkerResult(
         registered=registered,
         recovered=recovered,

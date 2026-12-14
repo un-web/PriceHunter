@@ -16,6 +16,12 @@
 - No checkout, purchasing, payment changes, stealth, or transfer/export of browser profile/cookies.
 - The UI must be localhost-only and protect all state-changing routes from cross-origin/CSRF requests.
 
+## Dashboard and catalog watchlist (14 December 2026)
+
+Use responsive page navigation on phone, tablet and desktop. Scenarios have an optional user-named folder. Compare anomalies across searches in one folder while retaining each scenario’s thresholds. Confirmed Telegram and email alerts include the folder and scenario recorded at detection.
+
+The operator manually maintains a separate watchlist of catalog product links. Read prices from catalog observations, preserving the seller, variant, region, conditions and observation time. The list is local to Price Hunter. Personal marketplace carts and checkout remain outside the collection boundary.
+
 ## Scenario fields
 Name, enabled flag, marketplace set, query or category reference, filters, exclusions, sort, price range, scan depth, schedule, priority, region, anomaly method/threshold, notification preferences. Expose unsupported per-site filtering clearly.
 

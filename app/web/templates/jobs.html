@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Задания{% endblock %}
+{% block content %}
+<section>
+  <h2>Очередь заданий ({{ jobs|length }})</h2>
+  <table class="cards"><thead><tr><th>ID</th><th>Сценарий</th><th>Площадка</th>
+    <th>Статус</th><th>Следующая проверка</th></tr></thead>
+  <tbody>
+  {% for item in jobs %}
+    <tr><td data-label="ID">{{ item.id }}</td><td data-label="Сценарий">{{ item.scenario_id }}</td>
+        <td data-label="Площадка">{{ item.marketplace }}</td><td data-label="Статус">{{ item.status }}</td>
+        <td data-label="Следующая проверка">{{ item.due_at }}</td></tr>
+  {% else %}
+    <tr><td colspan="5">Очередь пуста</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

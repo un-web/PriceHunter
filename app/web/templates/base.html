@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Price Hunter</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { font: 16px/1.5 system-ui, sans-serif; color: #172f32; background: #f3f6f5 }
+    body { margin: 0 }
+    .wrap { max-width: 72rem; margin: auto; padding: 1.25rem clamp(1rem, 4vw, 3rem) }
+    header { background: #163d3b; color: white }
+    header .wrap, nav, .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem }
+    header strong { font-size: 1.35rem; margin-right: auto }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem; color: white; text-decoration: none }
+    nav a[aria-current], nav a:hover { background: #305952; border-radius: .4rem; text-decoration: underline; text-underline-offset: .3em }
+    h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); margin: .75rem 0 1.25rem }
+    h2 { font-size: 1.25rem; margin: 0 }
+    section { background: #fff; border: 1px solid #d5dfdc; border-radius: .75rem; padding: clamp(1rem, 3vw, 1.6rem); margin-bottom: 1rem; overflow-x: auto }
+    .section-head { justify-content: space-between }
+    a { color: #086456; overflow-wrap: anywhere }
+    p { max-width: 74ch }
+    td, th { text-align: left; padding: .65rem; border-bottom: 1px solid #dde5e2 }
+    th { color: #465e59 }
+    table { border-collapse: collapse; width: 100% }
+    label { display: block; font-weight: 600; margin-top: .75rem }
+    fieldset { margin: 1rem 0; border: 1px solid #cad6d2; min-width: 0 }
+    fieldset label { display: inline-block; margin: .4rem }
+    input:not([type=checkbox]), select { font: inherit; max-width: 100%; width: 100%; padding: .65rem; border: 1px solid #869c96; border-radius: .4rem }
+    button, .button { display: inline-block; font: inherit; font-weight: 600; border: 0; border-radius: .4rem; color: white; background: #096352; padding: .6rem 1rem; min-height: 44px; margin: .55rem 0; cursor: pointer; text-decoration: none }
+    .note, small { color: #50635f }
+    .error { color: #982c22 }
+    .editor { max-width: 46rem }
+    article + article { border-top: 1px solid #d5dfdc; margin-top: 1rem; padding-top: 1rem }
+    article, h1, h2, td { overflow-wrap: anywhere }
+    @media (max-width: 44rem) {
+      header .wrap { display: block }
+      nav { gap: .15rem .4rem; margin-top: .4rem }
+      table.cards thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden }
+      table.cards, .cards tbody, .cards tr, .cards td { display: block }
+      .cards tr { padding: .7rem 0; border-bottom: 1px solid #d5dfdc }
+      .cards td { padding: .18rem 0; border: 0 }
+      .cards td[data-label]::before { content: attr(data-label) " · "; color: #50635f }
+    }
+  </style>
+</head>
+<body>
+<header><div class="wrap"><strong>Price Hunter</strong>
+<nav aria-label="Разделы панели">
+{% for path, label in [('/','Управление'),('/scenarios','Сценарии'),('/anomalies','Аномалии'),('/cart','Корзина'),('/jobs','Задания')] %}
+  <a href="{{ path }}"{% if active == path %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav></div></header>
+<main class="wrap">
+  <h1>{% block heading %}{{ self.title() }}{% endblock %}</h1>
+  {% block content %}{% endblock %}
+</main>
+</body></html>

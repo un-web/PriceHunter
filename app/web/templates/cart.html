@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Корзина{% endblock %}
+{% block content %}
+<section><h2>Добавить товар</h2>
+<p>Выберите ссылку из локального каталога или вставьте точную ссылку на карточку. Каждая локальная проверка обновляет цены выбранных товаров, которые есть в её каталоге.</p>
+<form action="/cart" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="url">Ссылка на товар</label>
+  <input type="url" required id="url" name="url" maxlength="2048" list="offers" placeholder="https://…">
+  <datalist id="offers">{% for url in suggestions %}<option value="{{ url }}"></option>{% endfor %}</datalist>
+  <button>Добавить в корзину</button>
+</form></section>
+<section><h2>Выбранные товары</h2><p class="note">Показаны цены из локального каталога. Тестовые проверки используют синтетические предложения.</p>
+{% for id, entries in rows|groupby('WatchedLink.id')|reverse %}
+<article><a href="{{ entries[0].WatchedLink.url }}" rel="noreferrer">{{ entries[0].WatchedLink.url }}</a>
+{% for link, offer, obs, price in entries %}
+  {% if obs %}
+  <p><strong>{{ obs.title or 'Без названия' }}</strong> · {{ price.price_minor|money ~ ' ' ~ price.currency if price else 'Цена не указана' }}<br>
+  {{ offer.marketplace_id }} · {{ offer.seller_key or 'Продавец не указан' }} · {{ offer.variant_key or 'Вариант не указан' }}<br>
+  {{ obs.region or 'Регион не указан' }} · {{ price.price_condition if price else obs.parse_status }} · {{ obs.observed_at.strftime('%d.%m.%Y %H:%M') }} UTC</p>
+  {% else %}<p>Наблюдений по этой ссылке пока нет.</p>{% endif %}
+{% endfor %}
+<form action="/cart/{{ id }}/remove" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Убрать из корзины</button></form>
+</article>{% else %}<p>Корзина пуста.</p>{% endfor %}</section>
+{% endblock %}

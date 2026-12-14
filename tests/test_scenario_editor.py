@@ -45,6 +45,7 @@ def fields(csrf: str) -> list[tuple[str, str]]:
         ("name", "SSD <script>alert(1)</script>"),
         ("marketplaces", "ozon"),
         ("marketplaces", "wildberries"),
+        ("folder", " Жёсткие диски "),
         ("mode", "query"),
         ("value", "SSD NVMe"),
         ("region", "Москва"),
@@ -70,11 +71,19 @@ def test_create_edit_and_html_escape(local) -> None:
         record = session.scalar(select(ScenarioRecord))
         scenario_id = record.id
         config = Scenario.model_validate(record.config)
+        assert config.folder == "Жёсткие диски"
         assert config.anomaly.target_price_minor == 459990
         assert config.notifications.telegram and not config.notifications.email
         assert len(list(session.scalars(select(ScenarioMarketplaceRecord)))) == 2
 
-    home = client.get("/")
+    with factory.begin() as session:
+        record = session.get(ScenarioRecord, scenario_id)
+        config = Scenario.model_validate(record.config)
+        config.filters.exclude_words = ["чехол"]
+        config.schedule.priority = "high"
+        record.config = config.model_dump(mode="json")
+
+    home = client.get("/scenarios")
     assert "&lt;script&gt;" in home.text
     edit_url = f"/scenarios/{scenario_id}/edit"
     edit_token = token(client, edit_url)
@@ -94,6 +103,8 @@ def test_create_edit_and_html_escape(local) -> None:
     with factory() as session:
         record = session.get(ScenarioRecord, scenario_id)
         config = Scenario.model_validate(record.config)
+        assert config.filters.exclude_words == ["чехол"]
+        assert config.schedule.priority == "high"
         assert config.anomaly.methods == {"historical_median"}
         assert len(list(session.scalars(select(ScenarioMarketplaceRecord)))) == 1
 

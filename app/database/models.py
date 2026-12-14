@@ -126,6 +126,9 @@ class OfferRecord(Base):
 
 class ObservationRecord(Base):
     __tablename__ = "observations"
+    __table_args__ = (
+        Index("ix_observation_url_offer_time", "source_url", "offer_id", "observed_at"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id"), nullable=False)
@@ -188,3 +191,10 @@ class NotificationOutboxRecord(Base):
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(String(80))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WatchedLink(Base):
+    __tablename__ = "watched_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    url: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
